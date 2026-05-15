@@ -1,0 +1,31 @@
+# ── Editor ────────────────────────────────────────────────────────────────────
+set-option global tabstop 4
+set-option global indentwidth 4
+set-option global scrolloff 3,3
+
+# ── UI ────────────────────────────────────────────────────────────────────────
+add-highlighter global/ number-lines -relative -hlcursor
+add-highlighter global/ show-matching
+add-highlighter global/ wrap -word -indent
+
+# ── Clipboard (Wayland) ───────────────────────────────────────────────────────
+# Sync d/y/c to system clipboard automatically
+hook global NormalKey y|d|c %{ nop %sh{
+  printf '%s' "$kak_reg_dquote" | wl-copy
+}}
+
+map global user y '<a-|>wl-copy<ret>'   -docstring 'yank selection to clipboard'
+map global user p '!wl-paste<ret>'      -docstring 'paste from clipboard (before)'
+map global user P '<a-!>wl-paste<ret>'  -docstring 'paste from clipboard (after)'
+
+# ── Leader ────────────────────────────────────────────────────────────────────
+# Space as leader — consistent with meow/kakoune muscle memory
+map global normal <space> , -docstring 'leader'
+
+# ── Comments ──────────────────────────────────────────────────────────────────
+map global normal '#'     ':comment-line<ret>'  -docstring 'comment/uncomment line'
+map global normal '<a-#>' ':comment-block<ret>' -docstring 'comment/uncomment block'
+
+# ── Hooks ─────────────────────────────────────────────────────────────────────
+# Strip trailing whitespace on every save
+hook global BufWritePre .* %{ try %{ execute-keys -draft '%s\h+$<ret>d' } }
