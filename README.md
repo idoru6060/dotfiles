@@ -9,6 +9,7 @@ modules you switch on one at a time.
 ./bootstrap.sh -n driftwm          # dry run
 ./bootstrap.sh --unlink kitty      # take a module's configs back out of $HOME
 ./capture.sh                       # re-copy live configs into the repo (old machine only)
+./backup.sh /run/media/…/DRIVE     # phase 2: dry-run a backup of keys, app data and your files
 ```
 
 ## On a fresh install
