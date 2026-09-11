@@ -72,8 +72,8 @@ bootstrap moves it to `<name>.pre-dotfiles.<timestamp>` instead of overwriting i
 - **`unsorted`**: 22 packages no module claimed, mostly Python libraries (probably pulled in for
   one-off scripts), speech synthesis, `swaync` (you use mako), `ratty`, a few AUR bits. Move each
   into a module or drop it. `bootstrap.sh unsorted` installs them all as-is.
-- **`cachyos`**: only installable from CachyOS repos. You had three kernels (default, lts, gcc),
-  each with a ZFS module. Pick one plus a fallback.
+- **`cachyos`**: only installable from CachyOS repos. Kernels are the default plus lts as a
+  fallback, each with its ZFS module (the gcc build was dropped).
 - **Desktops**: `driftwm` was running on 2026-09-11; `mango-noctalia` was the desktop before that.
   `hyprland`, `niri`, `qtile`, `newm`, `dms` are configs for compositors you tried. Their configs
   are here, and most of them weren't installed.
