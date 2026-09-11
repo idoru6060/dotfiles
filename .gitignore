@@ -1,0 +1,10 @@
+# app state that should never be committed, even if an app writes it through a stow link
+*.pre-dotfiles.*
+*.bak
+*.bak.*
+fish_variables
+eln-cache/
+elpa/
+auto-save-list/
+__pycache__/
+.cpcache/

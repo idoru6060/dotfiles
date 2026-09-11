@@ -1,0 +1,39 @@
+UNIT FILE                          STATE   PRESET
+cachyos-iw-set-regdomain.path      enabled disabled
+cups.path                          enabled disabled
+ananicy-cpp.service                enabled disabled
+arptables.service                  enabled disabled
+avahi-daemon.service               enabled disabled
+bluetooth.service                  enabled disabled
+bpftune.service                    enabled disabled
+cups.service                       enabled disabled
+dmemcg-booster-system.service      enabled disabled
+docker.service                     enabled disabled
+getty@.service                     enabled enabled
+intel_lpmd.service                 enabled disabled
+lemurs.service                     enabled disabled
+NetworkManager-dispatcher.service  enabled disabled
+NetworkManager-wait-online.service enabled disabled
+NetworkManager.service             enabled disabled
+sshd.service                       enabled disabled
+systemd-oomd.service               enabled disabled
+systemd-resolved.service           enabled enabled
+systemd-timesyncd.service          enabled enabled
+tailscaled.service                 enabled disabled
+ufw.service                        enabled disabled
+zfs-import-cache.service           enabled enabled
+zfs-mount.service                  enabled enabled
+avahi-daemon.socket                enabled disabled
+cups.socket                        enabled disabled
+docker.socket                      enabled disabled
+systemd-oomd.socket                enabled disabled
+systemd-resolved-monitor.socket    enabled disabled
+systemd-resolved-varlink.socket    enabled disabled
+systemd-userdbd.socket             enabled enabled
+remote-fs.target                   enabled enabled
+zfs-import.target                  enabled enabled
+zfs.target                         enabled enabled
+cachyos-rate-mirrors.timer         enabled disabled
+fstrim.timer                       enabled disabled
+
+36 unit files listed.

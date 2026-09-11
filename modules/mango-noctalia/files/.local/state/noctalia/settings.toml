@@ -1,0 +1,156 @@
+config_version = 14
+
+[accessibility]
+ui_scale = 1.5000000149011612
+
+[bar.default]
+background_opacity = 0.65999998524785042
+scale = 1.4000000134110451
+thickness = 39
+
+[hot_corners]
+enabled = true
+
+    [hot_corners.top_left]
+    action = "launcher"
+
+[location]
+address = "brooklyn, new york"
+
+[lockscreen_widgets]
+enabled = false
+schema_version = 2
+widget_order = [ "lockscreen-login-box@eDP-1", "lockscreen-login-box@DP-2", "lockscreen-login-box@DP-1" ]
+
+    [lockscreen_widgets.grid]
+    cell_size = 16
+    major_interval = 4
+    visible = true
+
+    [lockscreen_widgets.widget."lockscreen-login-box@DP-1"]
+    box_height = 196.0
+    box_width = 720.0
+    cx = 1280.0
+    cy = 1321.0
+    output = "DP-1"
+    placement_height = 0.0
+    placement_width = 0.0
+    rotation = 0.0
+    type = "login_box"
+
+        [lockscreen_widgets.widget."lockscreen-login-box@DP-1".settings]
+        background_color = "surface_variant"
+        background_opacity = 0.88
+        background_radius = 12.0
+        center_password_text = false
+        input_opacity = 1.0
+        input_radius = 6.0
+        layout = "regular"
+        show_caps_lock = true
+        show_keyboard_layout = true
+        show_login_button = true
+        show_media = true
+        show_session_buttons = true
+        show_unlock_hint = true
+        show_weather = true
+
+    [lockscreen_widgets.widget."lockscreen-login-box@DP-2"]
+    box_height = 196.0
+    box_width = 720.0
+    cx = 1280.0
+    cy = 1321.0
+    output = "DP-2"
+    placement_height = 0.0
+    placement_width = 0.0
+    rotation = 0.0
+    type = "login_box"
+
+        [lockscreen_widgets.widget."lockscreen-login-box@DP-2".settings]
+        background_color = "surface_variant"
+        background_opacity = 0.88
+        background_radius = 12.0
+        center_password_text = false
+        input_opacity = 1.0
+        input_radius = 6.0
+        layout = "regular"
+        show_caps_lock = true
+        show_keyboard_layout = true
+        show_login_button = true
+        show_media = true
+        show_session_buttons = true
+        show_unlock_hint = true
+        show_weather = true
+
+    [lockscreen_widgets.widget."lockscreen-login-box@eDP-1"]
+    box_height = 196.0
+    box_width = 810.0
+    cx = 1600.0
+    cy = 1818.0001220703125
+    output = "eDP-1"
+    placement_height = 2000.0
+    placement_width = 3200.0
+    rotation = 0.0
+    type = "login_box"
+
+        [lockscreen_widgets.widget."lockscreen-login-box@eDP-1".settings]
+        background_color = "surface_variant"
+        background_opacity = 0.88
+        background_radius = 12.0
+        center_password_text = false
+        input_opacity = 1.0
+        input_radius = 6.0
+        layout = "regular"
+        show_caps_lock = true
+        show_keyboard_layout = true
+        show_login_button = true
+        show_media = true
+        show_session_buttons = true
+        show_unlock_hint = true
+        show_weather = true
+
+[notification]
+background_opacity = 0.85999998077750206
+
+[osd]
+background_opacity = 0.8399999812245369
+scale = 1.2500000111758709
+
+[shell]
+app_icon_color = "on_surface"
+app_icon_colorize = true
+external_ip_enabled = true
+font_family = "Go Mono"
+panel_anchor_bar = "default"
+settings_window_translucent = true
+
+    [shell.panel]
+    clipboard_placement = "attached"
+    clipboard_position = "auto"
+    floating_layer = "top"
+    launcher_placement = "attached"
+    polkit_placement = "attached"
+    transparency_mode = "glass"
+
+[theme]
+builtin = "Noctalia"
+mode = "dark"
+pure_black_dark = true
+source = "wallpaper"
+wallpaper_scheme = "m3-tonal-spot"
+
+    [theme.templates]
+    builtin_ids = [ "btop", "emacs", "foot", "gtk3", "gtk4", "ghostty", "kcolorscheme", "mango", "qt", "scroll", "starship", "umbriel" ]
+    community_ids = [ "fastfetch", "tmux", "whitesur-icons" ]
+
+[wallpaper]
+directory = "/home/winter/Downloads"
+fill_mode = "repeat"
+
+    [wallpaper.default]
+    path = "/home/winter/.config/mango/wallpaper/glenda.png"
+
+    [wallpaper.last]
+    path = "/home/winter/.config/mango/wallpaper/glenda.png"
+
+    [wallpaper.monitors.eDP-1]
+    path = "/home/winter/.config/mango/wallpaper/glenda.png"

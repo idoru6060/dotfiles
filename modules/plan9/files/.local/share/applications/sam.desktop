@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Sam
+GenericName=Text Editor
+Comment=Plan 9 structural regular expression editor (plan9port)
+Exec=/home/winter/.local/bin/p9 sam %F
+Icon=text-editor
+Terminal=false
+Categories=Development;TextEditor;
+Keywords=plan9;sam;editor;
+StartupNotify=false

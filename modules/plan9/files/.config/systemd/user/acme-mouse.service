@@ -1,0 +1,21 @@
+[Unit]
+Description=Remap Logitech Lift thumb buttons for acme
+Documentation=file:%h/.config/dotfiles/acme-mouse/README.md
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 %h/.config/acme-mouse/acme-mouse-remap.py
+# The daemon polls for the mouse itself, so a Bluetooth reconnect needs no
+# restart; Restart= is only a backstop for an unexpected crash.
+Restart=always
+RestartSec=2
+# Hardening: it needs /dev/input + /dev/uinput and nothing else.
+NoNewPrivileges=yes
+PrivateNetwork=yes
+ProtectHome=read-only
+ProtectSystem=strict
+MemoryDenyWriteExecute=yes
+RestrictAddressFamilies=AF_UNIX
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,15 @@
+[Default Applications]
+x-scheme-handler/claude-cli=claude-code-url-handler.desktop
+text/html=helium.desktop
+x-scheme-handler/http=helium.desktop
+x-scheme-handler/https=helium.desktop
+x-scheme-handler/about=helium.desktop
+x-scheme-handler/unknown=helium.desktop
+inode/blockdevice=foot.desktop
+application/zip=emacs.desktop
+x-scheme-handler/rpi-imager=com.raspberrypi.rpi-imager-uri-handler.desktop
+
+[Added Associations]
+inode/blockdevice=foot.desktop;
+application/zip=emacs.desktop;
+video/mp4=vlc.desktop;

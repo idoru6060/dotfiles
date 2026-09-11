@@ -1,0 +1,3 @@
+Fonts you installed by hand (~/.local/share/fonts: SF Pro, Google Sans Code NF, Google Sans Flex,
+Betterlett, Go fonts) aren't in git. SF Pro can't be redistributed, and a public repo would do that.
+Copy that folder in the phase 2 backup and put it back after bootstrap.

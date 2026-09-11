@@ -1,0 +1,3 @@
+#!/bin/sh
+# acme, inside Emacs.  Your normal ~/.emacs.d is untouched.
+exec emacs --init-directory="$HOME/.acme.d" "$@"

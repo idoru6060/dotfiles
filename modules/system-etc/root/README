@@ -1,0 +1,28 @@
+Copies of /etc files from the old machine, taken 2026-09-11. Nothing here is applied
+automatically. Compare each one with the new system and copy only what you want:
+
+    diff -u /etc/<file> ~/dotfiles/modules/system-etc/root/etc/<file>
+    sudo install -Dm644 ~/dotfiles/modules/system-etc/root/etc/<file> /etc/<file>
+
+Usually worth carrying over:
+  doas.conf                              doas rules (install with mode 0400, not 644)
+  sysctl.d/99-unprivileged-ports.conf    lets non-root bind low ports
+  systemd/logind.conf                    lid/power-key behaviour
+  ufw/user.rules, ufw/user6.rules        your firewall rules
+  X11/xorg.conf.d/00-keyboard.conf, default/keyboard, vconsole.conf   keyboard layout
+  locale.gen, locale.conf, timezone      the installer normally sets these
+  hosts                                  if you added entries
+  ssh/sshd_config.d/10-9front-local.conf also in the plan9 module
+  udev/rules.d/72-acme-mouse.rules       installed by the plan9 module's setup.sh
+  lemurs/wms/mango                       mango session entry for lemurs
+
+Reference only. Don't copy these over a new install, just read them for settings you want back:
+  pacman.conf        repo list and options; the new one has the right repos for the new install
+  mkinitcpio.conf    hooks for ZFS root; the installer writes its own
+  fstab              disk UUIDs change on reinstall
+  plymouth/plymouthd.conf, libvirt/network.conf, environment.d/30-opencl.conf,
+  profile.d/opencl.sh, sddm.conf, xdg/menus/.../DaVinciResolve.menu
+
+Left out on purpose: SSH host keys (/etc/ssh/ssh_host_*). If you want the machine to keep the
+same SSH identity, so other machines don't warn about a changed host key, copy them in the
+phase 2 backup with sudo.

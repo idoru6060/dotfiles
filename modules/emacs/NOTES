@@ -1,0 +1,2 @@
+Packages download from MELPA on first launch (slow the first time).
+Tree-sitter grammars aren't captured; run M-x treesit-install-language-grammar per language.

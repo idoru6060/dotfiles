@@ -1,0 +1,6 @@
+docker
+qemu-base
+qemu-desktop
+qemu-guest-agent
+virt-manager
+winboat

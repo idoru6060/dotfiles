@@ -1,0 +1,13 @@
+[Unit]
+Description=DriftWM Wayland Compositor
+After=graphical-session-pre.target
+PartOf=graphical-session.target
+
+[Service]
+# driftwm also ships `driftwm-session`, which additionally launches XDG
+# autostart entries; swap it in here if you want those.
+ExecStart=/usr/bin/driftwm
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

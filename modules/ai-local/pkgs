@@ -1,0 +1,5 @@
+python-pytorch
+python-transformers
+python-safetensors
+python-sentencepiece
+python-gguf

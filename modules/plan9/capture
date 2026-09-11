@@ -1,0 +1,8 @@
+.gitconfig
+.local/bin/9front
+.local/bin/p9
+.local/share/applications/acme.desktop
+.local/share/applications/sam.desktop
+.local/share/applications/9term.desktop
+.config/acme-mouse/acme-mouse-remap.py
+.config/systemd/user/acme-mouse.service

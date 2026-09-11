@@ -1,0 +1,58 @@
+#!/bin/sh
+# p9 CMD [args...] - run a plan9port tool with a live plumber and the right font.
+#
+# plumber is what makes acme's button-3 useful: click a filename, a file:line,
+# a man page reference or a URL and it gets routed to the right place. It's
+# per-namespace, and plan9port derives the namespace from $DISPLAY, so starting
+# it lazily here keeps one plumber per graphical session.
+#
+# Fonts: 9term and sam pick up $font through libdraw's initdraw(). acme does
+# NOT - it passes its own compiled-in defaults (lucsans/euro.8, lucm/unicode.9)
+# straight to libdraw, so $font is never consulted. We therefore pass -f/-F
+# explicitly for acme, which keeps $font as the single place to set the size.
+#
+# libdraw resolves /mnt/font/... paths by spawning fontsrv on demand, so nothing
+# needs mounting - see fontsrv(4).
+#
+#   p9 acme -a
+#   p9 9term
+#   p9 sam
+
+PLAN9=${PLAN9:-/usr/lib/plan9}
+export PLAN9
+PATH="$PLAN9/bin:$PATH"
+export PATH
+
+if [ $# -eq 0 ]; then
+	echo "usage: p9 cmd [args...]" >&2
+	exit 2
+fi
+
+: "${NAMESPACE:=/tmp/ns.$USER.${DISPLAY:-:0}}"
+export NAMESPACE
+mkdir -p "$NAMESPACE" || exit 1
+
+# plumber posts a 'plumb' service file in the namespace; its presence is the
+# cheap idempotency check.
+if [ ! -e "$NAMESPACE/plumb" ]; then
+	plumber >/dev/null 2>&1 || echo "p9: warning: plumber did not start" >&2
+fi
+
+# Teach acme about $font, since it won't read it itself. Only inject when the
+# caller hasn't already chosen fonts on the command line.
+case "$1" in
+acme)
+	if [ -n "$font" ]; then
+		case " $* " in
+		*" -f "* | *" -F "*) ;;
+		*)
+			cmd=$1
+			shift
+			set -- "$cmd" -f "$font" -F "$font" "$@"
+			;;
+		esac
+	fi
+	;;
+esac
+
+exec "$@"

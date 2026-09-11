@@ -1,0 +1,2 @@
+.config/driftwm
+.config/systemd/user/driftwm.service

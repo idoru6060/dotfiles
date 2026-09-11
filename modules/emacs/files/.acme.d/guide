@@ -1,0 +1,17 @@
+Newcol Delcol New Del Zerox Sort Put Putall Get Undo Redo Exit Dump Load
+Win Guide Hl Font Indent on Indent off Tab 4
+
+  B1 select   B2 execute   B3 look
+  1-2 Cut   1-3 Paste   1-2-3 Snarf   2-1 argument
+  Shift-B3 searches backward.  Esc selects what you just typed.
+  Click B1 in a tag to add your own commands after the bar.
+
+Edit ,x/[ \t]+$/d
+Edit ,s/foo/bar/g
+Edit /func/+1,/^}/p
+|fmt
+|sort
+<date
+
+git status
+make

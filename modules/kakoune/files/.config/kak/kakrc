@@ -1,0 +1,21 @@
+# ~/.config/kak/kakrc
+#
+# Modules live in lib/ and are sourced in filename order. The numeric prefixes
+# matter: keys (60) must load after the modes they reference (lsp, tools).
+#
+#   00-options   core editing behaviour
+#   10-ui        appearance, modeline, highlighters
+#   20-clipboard Wayland clipboard integration
+#   30-lang      per-filetype settings (python, go, c)
+#   40-lsp       kakoune-lsp wiring
+#   50-tools     grep / make / git / fzf
+#   60-keys      all mappings
+#
+# `:doc` is your friend: `:doc keys`, `:doc options`, `:doc hooks`.
+
+evaluate-commands %sh{
+    for f in "$kak_config"/lib/*.kak; do
+        [ -e "$f" ] || continue
+        printf 'source %%{%s}\n' "$f"
+    done
+}

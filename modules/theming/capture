@@ -1,0 +1,11 @@
+.config/gtk-3.0
+.config/gtk-4.0
+.config/gtkrc
+.config/gtkrc-2.0
+.config/qt6ct
+.config/xsettingsd
+.config/kdeglobals
+.config/Trolltech.conf
+.config/QtProject.conf
+.config/klassy
+.config/kdedefaults

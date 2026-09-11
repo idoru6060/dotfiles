@@ -1,0 +1,22 @@
+set $primary            #adc6ff
+set $on_primary         #102f60
+set $secondary          #bfc6dc
+set $on_secondary_transp #293041AA
+set $tertiary           #debcdf
+set $error              #ffb4ab
+set $surface            #000000
+set $on_surface         #e2e2e9
+set $on_surface_variant #c4c6d0
+set $outline            #8e9099
+
+## Window Colours
+# class                 border    backgr.   text                indicator  child_border
+client.focused          $primary  $surface  $on_surface         $primary   $primary
+client.focused_inactive $outline  $surface  $on_surface_variant $outline   $outline
+client.unfocused        $outline  $surface  $on_surface_variant $outline   $outline
+client.urgent           $error    $surface  $on_surface         $error     $error
+client.placeholder      $surface  $surface  $on_surface_variant $surface   $surface
+client.background       $surface
+
+jump_labels_color       $secondary
+jump_labels_background  $on_secondary_transp

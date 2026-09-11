@@ -1,0 +1,10 @@
+pipewire-alsa
+pipewire-pulse
+wireplumber
+gst-plugin-pipewire
+alsa-utils
+alsa-plugins
+pamixer
+pulsemixer
+pavucontrol
+sox

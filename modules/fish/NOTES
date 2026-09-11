@@ -1,0 +1,5 @@
+conf.d/00-local.fish used to be a symlink to ~/.config/fish-local.fish; it is a real file now.
+fish_variables (universal variables) is left out on purpose: fish rewrites it constantly, and the
+only non-color entry was fish_user_paths, which 00-local.fish already sets.
+Several aliases (pacup, ts, tsd, grubup, dnf*, apt*) came from hobbyist-dotfiles and call timeshift,
+grub, dnf and apt, which aren't installed. Prune them when you feel like it.

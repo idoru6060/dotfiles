@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Qwen3.8-27B via llama.cpp (Vulkan) + MTP speculative decoding.
+# Benchmarked 2026-08-30: 11.6 t/s vs 4.97 t/s without draft (2.33x).
+M="/home/winter/.cache/huggingface/hub/models--ggml-org--Qwen3.8-27B-GGUF/snapshots/0669b98607d47046c7c2b3f801011d54a08cfccf"
+exec llama-server \
+  -m "$M/Qwen3.8-27B-Q4_K_M.gguf" \
+  -md "$M/mtp-Qwen3.8-27B-Q4_0.gguf" \
+  --mmproj "$M/mmproj-Qwen3.8-27B-Q8_0.gguf" \
+  -ngl 99 -ngld 99 \
+  --spec-draft-n-max 3 \
+  -c 32768 \
+  --host 127.0.0.1 --port 8081 \
+  "$@"

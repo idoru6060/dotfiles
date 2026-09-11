@@ -1,0 +1,17 @@
+waybar
+rofi
+mako
+wlogout
+cliphist
+wl-clip-persist
+satty
+swaybg
+awww
+swayidle
+swaylock-effects-git
+wlsunset
+gpu-screen-recorder
+swayimg
+xclip
+xsel
+quickshell   # old machine had noctalia-qs (mango-noctalia), which provides it — conflicts if both

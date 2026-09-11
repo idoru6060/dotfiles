@@ -1,0 +1,15 @@
+[Unit]
+Description=llama.cpp server - Qwen3.8-27B (Vulkan + MTP speculative decoding)
+After=network-online.target
+
+[Service]
+Type=exec
+ExecStart=/home/winter/.local/bin/qwen-server
+Restart=on-failure
+RestartSec=5
+# Model load is slow on a cold page cache
+TimeoutStartSec=600
+KillMode=mixed
+
+[Install]
+WantedBy=default.target

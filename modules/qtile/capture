@@ -1,0 +1,3 @@
+.config/qtile
+.config/systemd/user/qtile.service
+.config/xdg-desktop-portal/qtile-portals.conf

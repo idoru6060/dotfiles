@@ -1,0 +1,3 @@
+The autostart list launches kdeconnect and polkit-gnome, and binds call librewolf and Telegram.
+None of those were installed (xfce-polkit was the polkit agent actually present). Fix the config
+or add the packages.

@@ -1,0 +1,1 @@
+Browser profiles (bookmarks, logins, extensions) are app data, not config. Back them up in phase 2 or rely on browser sync.

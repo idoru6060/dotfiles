@@ -1,0 +1,4 @@
+.gitconfig sets git's editor to 'p9 E' (acme), which is why it lives here.
+~/go/bin had acme, acmego, editinacme, Watch, sam and others built with 'go install'. Those
+aren't captured; see inventory/user-installed-tools.txt.
+~/inferno64 and ~/projects/inferno are source trees, not config. Back them up in phase 2.

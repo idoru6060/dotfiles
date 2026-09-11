@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Terminal chat with Qwen3.8-27B + MTP draft.
+M="/home/winter/.cache/huggingface/hub/models--ggml-org--Qwen3.8-27B-GGUF/snapshots/0669b98607d47046c7c2b3f801011d54a08cfccf"
+exec llama-cli \
+  -m "$M/Qwen3.8-27B-Q4_K_M.gguf" \
+  -md "$M/mtp-Qwen3.8-27B-Q4_0.gguf" \
+  -ngl 99 -ngld 99 --spec-draft-n-max 3 -c 16384 "$@"

@@ -1,0 +1,1 @@
+system: NetworkManager, firewall (ufw), Tailscale, mDNS, VPN bits

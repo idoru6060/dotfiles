@@ -1,0 +1,1 @@
+Your Reticulum identity keys live in ~/.reticulum and ~/.nomadnetwork. They are secrets, so they aren't in this repo; back them up privately in phase 2.

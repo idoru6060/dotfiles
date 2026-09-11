@@ -1,0 +1,67 @@
+# Tools installed outside pacman on the old machine
+
+## pipx
+nomadnet 1.2.9
+rns 1.5.2
+
+## npm -g (beyond npm itself)
+basedpyright
+node-gyp
+nopt
+npm
+pnpm
+semver
+
+## ~/go/bin (go install)
+4s
+acme
+acmego
+devdraw
+editinacme
+frametest
+nuclei
+sam
+samterm
+spacewar
+Watch
+
+## ~/.local/bin (unowned)
+9front
+9front.bak
+9front.before-desk.3D173h
+9front.pre-detach.bak
+aemacs
+claude
+drawterm
+git-remote-rns
+llama
+newm-cmd
+newm-panel-basic
+nomadnet
+p9
+qwen
+qwen-server
+rncp
+rngcs
+rngit
+rnid
+rnir
+rnodeconf
+rnpath
+rnpkg
+rnprobe
+rnsd
+rnsh
+rnstatus
+rnx
+start-newm
+
+## ~/.local/share/applications
+9term.desktop
+acme.desktop
+chrome-eikjhbkpemdappjfcmdeeeamdpkgabmk-Default.desktop
+claude-code-url-handler.desktop
+com.raspberrypi.rpi-imager-uri-handler.desktop
+mimeinfo.cache
+Papers, Please.desktop
+sam.desktop

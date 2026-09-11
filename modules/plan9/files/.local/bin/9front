@@ -1,0 +1,322 @@
+#!/bin/sh
+# 9front - drive the local 9front VM.
+#
+#   9front install     boot the ISO to install onto a fresh disk image
+#   9front run         boot the installed system detached, ready for drawterm
+#   9front console     attach to the console of the running VM
+#   9front window      boot with a QEMU window instead
+#   9front connect     attach with drawterm over rcpu (SCALE=n for HiDPI)
+#   9front desk        attach with drawterm and start the user's desk session
+#   9front stop        fshalt over rcpu and wait
+#   9front status      show what exists and what's listening
+#
+# Networking: QEMU user-mode ("slirp") NAT, with the two ports drawterm needs
+# forwarded back to the host:
+#
+#   17019  rcpu    - the cpu service drawterm speaks by default (drawterm -O
+#                    would use the older cpu(1) protocol on 17010 instead)
+#     567  ticket  - the authentication service on the auth server
+#
+# Port 567 is privileged, so the host side of that forward needs the capability
+# to bind it. If binding 567 is not available, run with AUTHPORT set to a high
+# port. The connect and desk commands honor AUTHPORT and RCPUPORT when dialing.
+#
+# Device models: 9front has both virtio (ethervirtio, sdvirtio) and AHCI
+# (sdahci) drivers. If a device fails to probe, override NIC=rtl8139.
+#
+# Firmware: the disk is a UEFI install - the ESP carries /efi/boot/bootx64.efi
+# and the protective MBR has no boot code, so SeaBIOS has nothing to jump to.
+# Every command therefore boots OVMF, with a per-VM copy of the variable store
+# kept in $VMDIR. Override OVMF_CODE to point at a different firmware build.
+
+set -e
+
+VMDIR=${VMDIR:-$HOME/vm/9front}
+DISK=${DISK:-$VMDIR/9front.qcow2}
+ISO=${ISO:-$(ls "$VMDIR"/9front-*.iso 2>/dev/null | head -1)}
+
+SIZE=${SIZE:-32G}
+MEM=${MEM:-4G}
+SMP=${SMP:-4}
+NIC=${NIC:-virtio-net-pci}
+
+DRAWTERM=${DRAWTERM:-drawterm}
+
+# Display scale. drawterm -x tells the guest the screen is 1/SCALE the size it
+# really is and draws every guest pixel as a SCALE x SCALE block, so rio comes
+# out twice the size at SCALE=2 without anything inside 9front changing. Whole
+# numbers stay pixel-crisp; fractions resample and look soft. Off by default:
+# scaling trades away logical screen area, so prefer a bigger $font inside the
+# guest and reach for this only to enlarge everything, rio's own chrome included.
+# SCALE=1 is 1:1; a bare -x (SCALE=0) lets drawterm pick from the display itself.
+SCALE=${SCALE:-1}
+
+OVMF_CODE=${OVMF_CODE:-}
+OVMF_VARS=${OVMF_VARS:-$VMDIR/OVMF_VARS.fd}
+
+RCPUPORT=${RCPUPORT:-17019}
+AUTHPORT=${AUTHPORT:-567}
+
+# Runtime state. The console lives on a Unix socket rather than on stdio, so
+# the VM has no controlling terminal and cannot be frozen by Ctrl-Z, by being
+# backgrounded, or by the launching terminal going away. See cmd_run.
+CONSOLE=${CONSOLE:-$VMDIR/console.sock}
+MONITOR=${MONITOR:-$VMDIR/monitor.sock}
+CONSOLELOG=${CONSOLELOG:-$VMDIR/console.log}
+PIDFILE=${PIDFILE:-$VMDIR/qemu.pid}
+
+QEMU=qemu-system-x86_64
+
+die() { echo "9front: $*" >&2; exit 1; }
+
+# KVM plus host CPU passthrough; 9front is happy with either but this is much
+# faster than TCG.
+accel_args() {
+	if [ -w /dev/kvm ]; then
+		echo "-enable-kvm -cpu host"
+	else
+		echo "9front: /dev/kvm not writable, falling back to TCG (slow)" >&2
+		echo "-cpu max"
+	fi
+}
+
+# OVMF ships under a different path on every distribution; take the first that
+# exists. The variable store must be writable and per-VM, so seed a copy from
+# the read-only template on first use.
+firmware_args() {
+	code=$OVMF_CODE
+	if [ -z "$code" ]; then
+		for f in /usr/share/edk2/x64/OVMF_CODE.4m.fd \
+			 /usr/share/edk2-ovmf/x64/OVMF_CODE.4m.fd \
+			 /usr/share/ovmf/x64/OVMF_CODE.4m.fd \
+			 /usr/share/OVMF/OVMF_CODE.fd; do
+			[ -f "$f" ] && { code=$f; break; }
+		done
+	fi
+	[ -n "$code" ] || die "no OVMF firmware found - install edk2-ovmf"
+	if [ ! -f "$OVMF_VARS" ]; then
+		vars=$(dirname "$code")/OVMF_VARS.4m.fd
+		[ -f "$vars" ] || vars=$(dirname "$code")/OVMF_VARS.fd
+		[ -f "$vars" ] || die "no OVMF variable template beside $code"
+		cp "$vars" "$OVMF_VARS"
+	fi
+	echo "-drive if=pflash,format=raw,unit=0,readonly=on,file=$code"
+	echo "-drive if=pflash,format=raw,unit=1,file=$OVMF_VARS"
+}
+
+base_args() {
+	# q35 gives us a built-in AHCI controller exposed as ide.0..ide.5.
+	echo "-M q35 -m $MEM -smp $SMP -vga std"
+}
+
+net_args() {
+	fwd="hostfwd=tcp:127.0.0.1:$RCPUPORT-:17019"
+	fwd="$fwd,hostfwd=tcp:127.0.0.1:$AUTHPORT-:567"
+	echo "-netdev user,id=net0,$fwd -device $NIC,netdev=net0"
+}
+
+disk_args() {
+	echo "-drive file=$DISK,format=qcow2,if=none,id=disk0"
+	echo "-device ide-hd,drive=disk0,bus=ide.0,bootindex=$1"
+}
+
+need_disk() {
+	[ -f "$DISK" ] || die "no disk image at $DISK - run '9front install' first"
+}
+
+cmd_install() {
+	[ -n "$ISO" ] && [ -f "$ISO" ] || die "no 9front ISO found in $VMDIR"
+	if [ -f "$DISK" ]; then
+		printf '9front: %s already exists. Overwrite? [y/N] ' "$DISK"
+		read -r yn
+		case "$yn" in
+		[Yy]*) ;;
+		*) die "aborted" ;;
+		esac
+	fi
+	mkdir -p "$VMDIR"
+	qemu-img create -f qcow2 "$DISK" "$SIZE"
+	echo "9front: created $DISK ($SIZE)"
+	echo "9front: booting installer from $(basename "$ISO")"
+	echo
+	echo "  At the bootargs prompt press Enter, then in the rio window that"
+	echo "  appears, run:  inst/start"
+	echo "  Walk the menu top to bottom. Choose cwfs64x or hjfs when asked."
+	echo
+	# shellcheck disable=SC2046
+	exec $QEMU $(accel_args) $(firmware_args) $(base_args) $(net_args) \
+		$(disk_args 1) \
+		-drive file="$ISO",format=raw,if=none,id=cd0,media=cdrom \
+		-device ide-cd,drive=cd0,bus=ide.1,bootindex=0 \
+		-display gtk
+}
+
+# The pid of the running VM, or nothing. The pidfile is the fast path; the
+# pgrep fallback catches a QEMU started before this script wrote pidfiles, or
+# one whose pidfile was removed. It matters for more than reporting: booting a
+# second QEMU against the same qcow2 would corrupt it, and cmd_run refuses on
+# the strength of this answer.
+vm_pid() {
+	if [ -f "$PIDFILE" ]; then
+		pid=$(cat "$PIDFILE" 2>/dev/null)
+		if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+			echo "$pid"
+			return 0
+		fi
+	fi
+	pgrep -f "file=$DISK" 2>/dev/null | head -1
+}
+
+cmd_run() {
+	need_disk
+	pid=$(vm_pid)
+	[ -n "$pid" ] && die "already running as pid $pid ('9front console' to attach)"
+
+	# Console on a Unix socket, not on stdio.
+	#
+	# With "-serial mon:stdio" the VM's console is the launching terminal, and
+	# QEMU reads that terminal. Background the job - Ctrl-Z, or just letting the
+	# shell move on - and the next read raises SIGTTIN, which stops QEMU dead.
+	# The guest freezes mid-flight while the forwarded ports keep on listening,
+	# because the sockets belong to the kernel and outlive the stopped process.
+	# Connections then queue up and are never accepted, so drawterm hangs
+	# forever instead of failing, and it looks like a drawterm problem.
+	#
+	# A socket chardev has no controlling terminal, so none of that can happen.
+	# logfile= keeps the whole boot even when nobody is attached, which is what
+	# you actually want when something goes wrong before you can connect.
+	rm -f "$CONSOLE" "$MONITOR"
+	# shellcheck disable=SC2046
+	$QEMU $(accel_args) $(firmware_args) $(base_args) $(net_args) \
+		$(disk_args 0) \
+		-display none \
+		-chardev socket,id=con0,path=$CONSOLE,server=on,wait=off,logfile=$CONSOLELOG \
+		-serial chardev:con0 \
+		-monitor unix:$MONITOR,server=on,wait=off \
+		-pidfile "$PIDFILE" -daemonize
+
+	pid=$(vm_pid)
+	[ -n "$pid" ] || die "QEMU failed to start - see $CONSOLELOG"
+	echo "9front: running as pid $pid (detached; no controlling terminal)"
+	echo "9front: rcpu on 127.0.0.1:$RCPUPORT, auth on 127.0.0.1:$AUTHPORT"
+	echo "9front: console '9front console', log $CONSOLELOG"
+	echo "9front: connect with '9front connect' once it has booted"
+}
+
+# Attach to the console of the detached VM. Detaching again is Ctrl-C, which
+# kills only the ncat client - the VM keeps running.
+cmd_console() {
+	pid=$(vm_pid)
+	[ -n "$pid" ] || die "not running - '9front run' first"
+	[ -S "$CONSOLE" ] || die "no console socket at $CONSOLE"
+	command -v ncat >/dev/null || die "ncat not found (install nmap)"
+	echo "9front: console of pid $pid. Ctrl-C detaches, it does not stop the VM." >&2
+	echo "9front: press Enter for a prompt." >&2
+	exec ncat -U "$CONSOLE"
+}
+
+# Boot in a QEMU window instead - for local work, or repairing a system that
+# will not talk to the network. Foreground on purpose: it owns the window.
+cmd_window() {
+	need_disk
+	pid=$(vm_pid)
+	[ -n "$pid" ] && die "already running as pid $pid"
+	# shellcheck disable=SC2046
+	exec $QEMU $(accel_args) $(firmware_args) $(base_args) $(net_args) \
+		$(disk_args 0) \
+		-display gtk
+}
+
+# Clean shutdown. fshalt over rcpu, because cwfs has dirty blocks and killing
+# QEMU leaves the filesystem wanting a check.
+cmd_stop() {
+	pid=$(vm_pid)
+	[ -n "$pid" ] || { echo "9front: not running"; return 0; }
+	user=${P9USER:-glenda}
+	echo "9front: fshalt over rcpu (you will be asked for $user's password)"
+	if [ "$AUTHPORT" != 567 ]; then
+		"$DRAWTERM" -G -h 127.0.0.1 -a "tcp!127.0.0.1!$AUTHPORT" -u "$user" -c fshalt || true
+	else
+		"$DRAWTERM" -G -h 127.0.0.1 -a 127.0.0.1 -u "$user" -c fshalt || true
+	fi
+	echo "9front: waiting for the filesystem to come down"
+	i=0
+	while [ -n "$(vm_pid)" ] && [ "$i" -lt 60 ]; do sleep 1; i=$((i+1)); done
+	if [ -n "$(vm_pid)" ]; then
+		echo "9front: still up after ${i}s - watch '9front console' and finish it there" >&2
+		return 1
+	fi
+	rm -f "$CONSOLE" "$MONITOR"
+	echo "9front: down"
+}
+
+cmd_connect() {
+	# Not 9FRONT_USER: shell names can't start with a digit.
+	user=${P9USER:-glenda}
+	auth=127.0.0.1
+	if [ "$AUTHPORT" != 567 ]; then
+		auth="tcp!127.0.0.1!$AUTHPORT"
+	fi
+	# Keep each option as one argument, including the optional remote command.
+	set -- -h "tcp!127.0.0.1!$RCPUPORT" -a "$auth" -u "$user" "$@"
+	# -x 1 is the identity, so leave the flag off entirely for it.
+	if [ "$SCALE" != 1 ]; then set -- -x "$SCALE" "$@"; fi
+	printf '9front:'
+	printf ' %s' "$DRAWTERM" "$@"
+	printf '\n'
+	exec "$DRAWTERM" "$@"
+}
+
+cmd_desk() {
+	cmd_connect -c "/usr/${P9USER:-glenda}/bin/rc/desk-start"
+}
+
+cmd_status() {
+	echo "VMDIR : $VMDIR"
+	echo "ISO   : ${ISO:-<none found>}"
+	if [ -f "$DISK" ]; then
+		echo "DISK  : $DISK ($(du -h "$DISK" | cut -f1) on disk)"
+	else
+		echo "DISK  : <not created>"
+	fi
+	pid=$(vm_pid)
+	if [ -n "$pid" ]; then
+		state=$(awk '{print $3}' /proc/"$pid"/stat 2>/dev/null)
+		echo "VM    : running, pid $pid (state $state)"
+		[ "$state" = "T" ] && echo "        ^ STOPPED - the guest is frozen; 'kill -CONT $pid'"
+	else
+		echo "VM    : not running"
+	fi
+	echo
+	echo "listening:"
+	ss -ltn 2>/dev/null | grep -E ":($RCPUPORT|$AUTHPORT)\b" || echo "  nothing on $RCPUPORT/$AUTHPORT (VM not running?)"
+}
+
+case "${1:-}" in
+install) cmd_install ;;
+run) cmd_run ;;
+console) cmd_console ;;
+window) cmd_window ;;
+connect) cmd_connect ;;
+desk) cmd_desk ;;
+stop) cmd_stop ;;
+status) cmd_status ;;
+*)
+	cat >&2 <<EOF
+usage: 9front <command>
+
+  install   create the disk image and boot the ISO installer
+  run       boot the installed system detached (rcpu + auth forwarded)
+  console   attach to the console of the running VM (Ctrl-C detaches)
+  window    boot in a QEMU window instead, for local work or repair
+  connect   attach with drawterm
+  desk      attach with drawterm and run /usr/\$P9USER/bin/rc/desk-start
+  stop      fshalt over rcpu and wait for it to come down
+  status    show VM, image, ISO and listener state
+
+env: VMDIR MEM SMP SIZE NIC RCPUPORT AUTHPORT P9USER SCALE DRAWTERM OVMF_CODE
+     CONSOLE MONITOR CONSOLELOG PIDFILE
+EOF
+	exit 2
+	;;
+esac

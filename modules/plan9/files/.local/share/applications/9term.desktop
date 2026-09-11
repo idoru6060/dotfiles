@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=9term
+GenericName=Terminal
+Comment=Plan 9 style terminal window (plan9port)
+Exec=/home/winter/.local/bin/p9 9term rc
+Icon=utilities-terminal
+Terminal=false
+Categories=System;TerminalEmulator;
+Keywords=plan9;9term;terminal;
+StartupNotify=false

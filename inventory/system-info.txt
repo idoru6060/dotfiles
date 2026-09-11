@@ -1,0 +1,89 @@
+## id
+uid=1000(winter) gid=1000(winter) groups=1000(winter),3(sys),90(network),958(docker),968(nopasswdlogin),980(rfkill),982(users),983(video),985(storage),989(lp),995(audio),998(wheel)
+
+## locale
+System Locale: LANG=en_US.UTF-8
+    VC Keymap: us
+   X11 Layout: us
+    X11 Model: pc105
+
+## time
+Timezone=America/New_York
+
+## hostname
+mute
+
+## kernel
+7.2.4-3-cachyos
+linux-api-headers
+linux-cachyos
+linux-cachyos-gcc
+linux-cachyos-gcc-headers
+linux-cachyos-gcc-zfs
+linux-cachyos-headers
+linux-cachyos-lts
+linux-cachyos-lts-headers
+linux-cachyos-lts-zfs
+linux-cachyos-zfs
+linux-firmware
+linux-firmware-amdgpu
+linux-firmware-atheros
+linux-firmware-broadcom
+linux-firmware-cirrus
+linux-firmware-intel
+linux-firmware-mediatek
+linux-firmware-nvidia
+linux-firmware-other
+linux-firmware-radeon
+linux-firmware-realtek
+linux-firmware-whence
+
+## fstab
+# /etc/fstab: static file system information.
+#
+# Use 'blkid' to print the universally unique identifier for a device; this may
+# be used with UUID= as a more robust way to name devices that works even if
+# disks are added and removed. See fstab(5).
+#
+# <file system>             <mount point>  <type>  <options>  <dump>  <pass>
+UUID=19FA-CFB3                            /boot          vfat    defaults,umask=0077 0 2
+UUID=69AF-CB28                            /mnt/untitled  exfat   defaults,nofail,noatime,uid=1000,gid=1000,fmask=0133,dmask=0022,x-systemd.automount,x-systemd.idle-timeout=300,x-gvfs-show 0 0
+
+## zpool
+  pool: zpcachyos
+ state: ONLINE
+config:
+
+	NAME                                    STATE     READ WRITE CKSUM
+	zpcachyos                               ONLINE       0     0     0
+	  02bd62a4-1169-4782-86c6-6702d7219948  ONLINE       0     0     0
+
+errors: No known data errors
+NAME                          USED  AVAIL  REFER  MOUNTPOINT
+zpcachyos                     222G   695G    96K  none
+zpcachyos/ROOT                222G   695G    96K  none
+zpcachyos/ROOT/cos            222G   695G    96K  none
+zpcachyos/ROOT/cos/home       164G   695G   164G  /home
+zpcachyos/ROOT/cos/root      34.2G   695G  34.2G  /
+zpcachyos/ROOT/cos/varcache  23.9G   695G  23.9G  /var/cache
+zpcachyos/ROOT/cos/varlog    32.4M   695G  32.4M  /var/log
+
+## boot
+ls: cannot open directory '/boot': Permission denied
+quiet nowatchdog splash rw root=ZFS=zpcachyos/ROOT/cos/root initrd=\initramfs-linux-cachyos.img
+
+## shell
+winter:x:1000:1000:william gibson:/home/winter:/usr/bin/fish
+
+## lsblk
+NAME        FSTYPE     FSVER LABEL         UUID                                 FSAVAIL FSUSE% MOUNTPOINTS
+sda                                                                                            
+└─sda1      ext4       1.0   winter-backup 5fa49fd8-5260-423f-af5f-6ef97a362b52                
+sdb                                                                                            
+sdc                                                                                            
+sdd                                                                                            
+└─sdd1      vfat       FAT32               6264-3736                                           
+zram0       swap       1     zram0         b992beae-86bc-494a-a170-961994273520                [SWAP]
+nvme0n1                                                                                        
+├─nvme0n1p1 vfat       FAT32               19FA-CFB3                               1.8G     7% /boot
+└─nvme0n1p2 zfs_member 5000  zpcachyos     11275312558966901332                                

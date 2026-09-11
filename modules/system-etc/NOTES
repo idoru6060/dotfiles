@@ -1,0 +1,3 @@
+root/ mirrors /etc. Nothing here is applied by bootstrap, because pacman.conf, mkinitcpio.conf and
+fstab from the old install can break a new one. Diff each against the fresh system and copy over
+only what you want. See the list and suggested commands in root/README.

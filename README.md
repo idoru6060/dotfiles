@@ -1,0 +1,80 @@
+# dotfiles
+
+Everything needed to go from a bare Arch/CachyOS TTY to this laptop's setup, split into
+modules you switch on one at a time.
+
+```
+./bootstrap.sh                     # list modules
+./bootstrap.sh base fish tmux      # install packages, link configs, run setup
+./bootstrap.sh -n driftwm          # dry run
+./bootstrap.sh --unlink kitty      # take a module's configs back out of $HOME
+./capture.sh                       # re-copy live configs into the repo (old machine only)
+```
+
+## On a fresh install
+
+1. Install with no desktop (CachyOS installer, "No Desktop" / minimal; or `archinstall` minimal
+   profile). Log in at the TTY as your user.
+2. `sudo pacman -S git stow` and clone this repo to `~/dotfiles`.
+3. `./bootstrap.sh base hardware audio network fonts fish` — then add a desktop
+   (`driftwm` or `mango-noctalia`), a login manager (`login-lemurs`), and whatever else you want.
+4. Read the notes it prints. Each module's `NOTES` file lists what it can't do for you.
+5. Put back the things that aren't config (see "Not in this repo").
+
+`base` has to be first on plain Arch: it brings `stow`, and `bootstrap.sh` builds `paru`
+from the AUR if the repos don't have it. On CachyOS, `paru` comes from the repo.
+
+## Layout
+
+```
+modules/<name>/
+  desc       "category: one-line description"   (shown by ./bootstrap.sh)
+  pkgs       repo packages, one per line, # comments allowed
+  aur        AUR packages
+  deps       other modules pulled in automatically (driftwm → waybar-kit, foot, theming)
+  capture    paths under $HOME that capture.sh copies into files/
+  files/     mirrors $HOME; stow links each file into place
+  setup.sh   one-time steps: enable services, install root files. Runs once per machine
+  root/      files for /etc that setup.sh installs (never linked)
+  NOTES      caveats, printed before install
+inventory/   read-only snapshot of the old machine (package lists, services, /etc changes)
+```
+
+Configs are linked file by file (`stow --no-folding`). Directories in `$HOME` stay real, so
+app state (Emacs `elpa/`, plugin caches) never ends up in git. Editing a linked config edits
+the repo copy; commit when you like the change.
+
+If a file is already where a link needs to go (skel's `.bashrc`, an app's first-run config),
+bootstrap moves it to `<name>.pre-dotfiles.<timestamp>` instead of overwriting it.
+
+## Modules that need a decision
+
+- **`unsorted`**: 22 packages no module claimed, mostly Python libraries (probably pulled in for
+  one-off scripts), speech synthesis, `swaync` (you use mako), `ratty`, a few AUR bits. Move each
+  into a module or drop it. `bootstrap.sh unsorted` installs them all as-is.
+- **`cachyos`**: only installable from CachyOS repos. You had three kernels (default, lts, gcc),
+  each with a ZFS module. Pick one plus a fallback.
+- **Desktops**: `driftwm` was running on 2026-09-11; `mango-noctalia` was the desktop before that.
+  `hyprland`, `niri`, `qtile`, `newm`, `dms` are configs for compositors you tried. Their configs
+  are here, and most of them weren't installed.
+- **`system-etc`**: copies of the /etc files you changed. Reference only; see its `root/README`.
+
+## Not in this repo (back these up separately — phase 2)
+
+- `~/.ssh`, `~/.gnupg`, and the `~/yes` / `~/yes.pub` keypair
+- Reticulum/NomadNet identities in `~/.reticulum`, `~/.nomadnetwork`
+- `~/.local/share/fonts` (SF Pro and others can't go in a public repo)
+- Browser profiles, Signal, Steam, Docker Desktop, Codex, and other app data under `~/.config`
+- Source trees: `~/projects`, `~/github`, `~/inferno64`, `~/newm`, `~/st`, `~/build`
+- Documents, Pictures, Wallpapers, Videos, and the rest of `$HOME`
+- Claude Code settings in `~/.claude` (holds credentials; copy privately)
+
+## Where these configs came from
+
+Most of the desktop configs (waybar, rofi, mako, wlogout, Scripts, driftwm, hypr, niri, qtile,
+fish, terminals, gtk/qt theming, Plasma rc files) started as
+[BlackSparkz/hobbyist-dotfiles](https://github.com/BlackSparkz/hobbyist-dotfiles) and were
+edited locally. That repo is GPL-3.0; its license is in `LICENSES/hobbyist-dotfiles-GPL-3.0`.
+The mango config started as [DreamMaoMao/mango-config](https://github.com/DreamMaoMao/mango-config).
+Emacs, Kakoune, tmux, plan9 and acme-mouse configs are original, from the earlier
+`~/.config/dotfiles` repo.

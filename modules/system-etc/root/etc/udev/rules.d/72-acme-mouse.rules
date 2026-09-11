@@ -1,0 +1,16 @@
+# Logitech Lift (Bluetooth) — grant the active seat user access to the mouse's
+# event node so the acme-mouse-remap user service can read and grab it.
+#
+# TAG+="uaccess" hands an ACL to whoever is logged in at the local seat, which
+# is narrower than adding the user to the `input` group (that would expose every
+# input device, keyboards included, to any process running as that user).
+#
+# Must sort before 73-seat-late.rules, which is what acts on the uaccess tag.
+#
+# Install:  sudo install -m 644 72-acme-mouse.rules /etc/udev/rules.d/
+#           sudo udevadm control --reload-rules
+#           sudo udevadm trigger --subsystem-match=input
+
+SUBSYSTEM=="input", KERNEL=="event*", \
+  ATTRS{id/bustype}=="0005", ATTRS{id/vendor}=="046d", ATTRS{id/product}=="b031", \
+  TAG+="uaccess"

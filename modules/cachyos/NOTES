@@ -1,0 +1,4 @@
+You had three kernels installed (default, lts, gcc), each with its ZFS module. One plus lts as a
+fallback is plenty; trim this list before a fresh install.
+Root is on ZFS. The installer sets up the pool, the zfs hooks in mkinitcpio.conf and the boot entries;
+none of that is done here.

@@ -1,0 +1,1 @@
+qwen-server expects the GGUF model in ~/.cache/huggingface; it's large, so re-download it rather than backing it up.

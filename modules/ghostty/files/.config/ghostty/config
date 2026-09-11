@@ -1,0 +1,23 @@
+# font-family = ProFont IIx Nerd Font Mono
+# font-family = FiraCode Nerd Font
+# font-family = JetBrainsMono Nerd Font
+font-family = Google Sans Code NF
+font-size = 14
+theme = noctalia
+clipboard-read = allow
+copy-on-select = clipboard
+window-decoration = none
+window-padding-x = 20
+window-padding-y = 12
+window-padding-balance = true
+scrollbar = never
+window-height = 35
+window-width = 140
+cursor-style = bar
+#adjust-cursor-thickness = 1
+cursor-style-blink = true
+mouse-hide-while-typing = true
+confirm-close-surface = false
+# Ctrl+C must reach the shell as SIGINT (and Emacs as its C-c prefix); Ctrl+V is nvim's visual-block.
+keybind = ctrl+shift+c=copy_to_clipboard
+keybind = ctrl+shift+v=paste_from_clipboard

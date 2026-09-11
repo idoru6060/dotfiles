@@ -1,0 +1,3 @@
+.local/bin/qwen
+.local/bin/qwen-server
+.config/systemd/user/llama-server.service
