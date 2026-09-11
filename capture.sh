@@ -42,6 +42,21 @@ for m in "${modules[@]}"; do
     list="modules/$m/capture"
     [[ -f $list ]] || { echo "  -    $m (nothing to capture)"; continue; }
     dest="modules/$m/files"
+    # If a captured path already resolves into this repo, the module is deployed
+    # here and $HOME points at $dest — wiping $dest would lose the live config.
+    # stow links file by file, so look at every link under the path, not just
+    # the path itself.
+    deployed=""
+    while read -r path _; do
+        [[ -z $path || $path == \#* ]] && continue
+        while IFS= read -r -d '' l; do
+            if [[ "$(readlink -f "$l")" == "$REPO"/* ]]; then deployed=${l#"$HOME"/}; break 2; fi
+        done < <(find "$HOME/$path" -type l -print0 2>/dev/null)
+    done < "$list"
+    if [[ -n $deployed ]]; then
+        echo "  skip $m (~/$deployed is already linked from this repo)"
+        continue
+    fi
     rm -rf "$dest"
     mkdir -p "$dest"
     while read -r path _; do

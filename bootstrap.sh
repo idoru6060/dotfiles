@@ -89,6 +89,11 @@ install_packages() {
 
     # A repo package that isn't in *these* repos (e.g. a cachyos-only package on
     # plain Arch) gets one more chance in the AUR before being reported missing.
+    # Right after a minimal install the sync databases can be empty, which
+    # would make every repo package look missing.
+    if (($(pacman -Slq 2>/dev/null | wc -l) < 1000)); then
+        run sudo pacman -Sy
+    fi
     local -A avail=()
     while read -r p; do avail[$p]=1; done < <(pacman -Slq 2>/dev/null)
     for p in "${want_repo[@]}"; do
@@ -120,6 +125,28 @@ link_module() {
     local m=$1 src="$MODS/$1/files" f rel target
     [[ -d $src ]] || return 0
     command -v stow >/dev/null || run sudo pacman -S --needed --noconfirm stow
+
+    # A symlinked directory on the way to a target (e.g. ~/.config/fish ->
+    # ~/hobbyist-dotfiles/...) means moving "aside" would rename files in some
+    # other repo, and stow would refuse anyway. Bail before touching anything.
+    local -A blocked=()
+    local home_real p b
+    home_real="$(readlink -f "$HOME")"
+    while IFS= read -r -d '' f; do
+        rel="${f#"$src"/}"
+        p="$HOME/$(dirname "$rel")"
+        while [[ $p != "$HOME" && ! -e $p ]]; do p="$(dirname "$p")"; done
+        [[ "$(readlink -f "$p")" == "$home_real${p#"$HOME"}" ]] && continue
+        while [[ $p != "$HOME" ]]; do
+            [[ -L $p ]] && blocked["$p"]=1
+            p="$(dirname "$p")"
+        done
+    done < <(find "$src" \( -type f -o -type l \) -print0)
+    if ((${#blocked[@]})); then
+        warn "skipping $m: these directories are symlinks; move or remove them first:"
+        for b in "${!blocked[@]}"; do printf '     %s -> %s\n' "$b" "$(readlink "$b")"; done
+        return 0
+    fi
 
     # Move aside anything real that's in the way (skel's .bashrc, an app's
     # first-run config). Our own links are left alone so re-runs are no-ops.

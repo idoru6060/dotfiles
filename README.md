@@ -24,6 +24,25 @@ modules you switch on one at a time.
 `base` has to be first on plain Arch: it brings `stow`, and `bootstrap.sh` builds `paru`
 from the AUR if the repos don't have it. On CachyOS, `paru` comes from the repo.
 
+## Don't run bootstrap on the old machine
+
+Here, most of `~/.config` (fish, waybar, driftwm, nvim, the terminals…) is symlinks into
+`~/hobbyist-dotfiles`. `bootstrap.sh` detects that and skips those modules instead of touching
+the other repo, so it's safe, but it also won't do anything useful. `capture.sh` is the only
+script meant to run before the wipe.
+
+## Hard-coded paths
+
+These configs assume the username stays `winter`, or still point at the old repos. Keep the
+username and most of them just work; otherwise fix them after bootstrap.
+
+- `/home/winter/...`: `ai-local` (qwen, qwen-server, llama-server.service), `fish` (00-local.fish),
+  `mango-noctalia` (bind.conf, noctalia config/settings), `plan9` (.gitconfig, the acme/sam/9term
+  .desktop files), `theming` (QtProject.conf)
+- `~/hobbyist-dotfiles`: the fish `gacp` function and `bip` alias (they commit and push *to that
+  repo*), `bash/bashrc`, `waybar-kit` Scripts/animation_switcher.sh, `yazi` keymap.toml.
+  Repoint them at `~/dotfiles` or delete them.
+
 ## Layout
 
 ```
@@ -71,9 +90,10 @@ bootstrap moves it to `<name>.pre-dotfiles.<timestamp>` instead of overwriting i
 
 ## Where these configs came from
 
-Most of the desktop configs (waybar, rofi, mako, wlogout, Scripts, driftwm, hypr, niri, qtile,
-fish, terminals, gtk/qt theming, Plasma rc files) started as
-[BlackSparkz/hobbyist-dotfiles](https://github.com/BlackSparkz/hobbyist-dotfiles) and were
+Every config that was a symlink into `~/hobbyist-dotfiles` on the old machine (the desktop
+pieces, fish, bash, nvim, yazi, the terminals, btop/bat/fastfetch/cava, cmus/mpv, theming,
+Plasma rc files) started as
+[BlackSparkz/hobbyist-dotfiles](https://github.com/BlackSparkz/hobbyist-dotfiles) and was
 edited locally. That repo is GPL-3.0; its license is in `LICENSES/hobbyist-dotfiles-GPL-3.0`.
 The mango config started as [DreamMaoMao/mango-config](https://github.com/DreamMaoMao/mango-config).
 Emacs, Kakoune, tmux, plan9 and acme-mouse configs are original, from the earlier
