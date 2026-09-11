@@ -23,9 +23,6 @@ linux-cachyos-zfs
 linux-cachyos-lts
 linux-cachyos-lts-headers
 linux-cachyos-lts-zfs
-linux-cachyos-gcc
-linux-cachyos-gcc-headers
-linux-cachyos-gcc-zfs
 zfs-utils
 dmemcg-booster
 bpftune-git
