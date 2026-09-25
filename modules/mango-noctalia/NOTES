@@ -1,3 +1,0 @@
-noctalia generates colors from the wallpaper and writes them into starship, tmux, foot, ghostty,
-gtk, qt, kdeglobals, emacs and others. Don't hand-edit those color files; regenerate with
-'noctalia msg templates-apply'. The live template list is .local/state/noctalia/settings.toml.

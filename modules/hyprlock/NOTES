@@ -1,0 +1,4 @@
+Only the lock screen survives from the old Hyprland setup. random_wall_on_lockscr.sh
+(bound to Alt+L, and run by swayidle from the driftwm autostart) picks a random
+wallpaper + a random theme out of hyprlock_themes and calls `hyprlock -c`.
+Hyprland the compositor is gone; do not put hyprland.lua back.

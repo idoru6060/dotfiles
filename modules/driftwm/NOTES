@@ -1,3 +1,12 @@
-The autostart list launches kdeconnect and polkit-gnome, and binds call librewolf and Telegram.
-None of those were installed (xfce-polkit was the polkit agent actually present). Fix the config
-or add the packages.
+The only desktop in this repo. Everything else (mango/noctalia, niri, qtile, newm,
+Hyprland, dms) was removed on 2026-09-12 — see git history if you ever want one back.
+
+Config expects these to exist; `waybar-kit` + `theming` + `foot` + `hyprlock` cover them:
+  waybar rofi mako wlogout cliphist wl-clip-persist swayidle wlr-dpms
+  foot/footclient, xfce-polkit, hyprlock, brightnessctl, playerctl, wpctl, grim/slurp
+
+Bindings point at firefox (Mod+B), signal-desktop (Mod+M), helium (Mod+S),
+claude (Shift+Return) and thunar. Swap those in [keybindings] if you change apps.
+
+Session persistence is on ([session] restore_windows/camera/bookmarks). Windows come
+back as suspended stand-ins, not relaunched — press Enter on one to bring it back.

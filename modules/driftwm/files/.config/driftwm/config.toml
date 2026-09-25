@@ -15,9 +15,13 @@
 mod_key = "super"
 
 autostart = [
-  "kdeconnect-indicator",
-  "kdeconnectd",
-  "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 &",
+  # polkit agent — xfce-polkit is the one actually installed here.
+  # (the old polkit-gnome path did not exist, so auth prompts never appeared)
+  "/usr/lib/xfce-polkit/xfce-polkit",
+  # idle -> lock -> screen off. Uses the same random-wallpaper lock script as Alt+L.
+  "swayidle -w timeout 600 'bash $HOME/.config/Scripts/random_wall_on_lockscr.sh' timeout 900 'wlr-dpms off' resume 'wlr-dpms on' before-sleep 'bash $HOME/.config/Scripts/random_wall_on_lockscr.sh'",
+  # keep clipboard contents alive after the owning window closes
+  "wl-clip-persist --clipboard regular",
   "systemd-run --user --no-block --collect --unit=fix-portal-env bash -c sleep 2 && systemctl --user import-environment WAYLAND_DISPLAY && systemctl --user restart xdg-desktop-portal-gtk xdg-desktop-portal",
   "wl-paste --type image --watch cliphist store",
   "wl-paste --type text --watch cliphist store",
@@ -50,6 +54,24 @@ window_placement = "auto"
 # also launches XDG autostart entries (~/.config/autostart, /etc/xdg/autostart),
 # in addition to the autostart list above. To opt out:
 #   systemctl --user mask xdg-desktop-autostart.target
+
+# ─── Session persistence (driftwm 0.18+) ────────────────────────────────
+[session]
+# Closing a window from its own titlebar/menu leaves a suspended stand-in
+# instead of really closing. Mod+Q (close-window) and the taskbar still
+# close for real. Per-app overridable with a `suspend_on_close` window rule.
+suspend_on_close = false
+
+# Windows still open at logout come back as suspended stand-ins next launch.
+# Nothing auto-launches — press Enter or click a stand-in to relaunch it.
+restore_windows = true
+
+# Put each output's camera position and zoom back where you left it.
+restore_camera = true
+
+# Keep bookmarks set at runtime (Mod+Shift+1..4) across restarts, overlaid
+# on the [navigation.bookmarks] seeds below.
+restore_bookmarks = true
 
 # Environment variables set before any clients launch.
 # Child processes (autostart, exec bindings) inherit these.
@@ -85,6 +107,17 @@ accel_speed = 1.0           # pointer acceleration (-1.0 to 1.0)
 accel_profile = "adaptive"      # "flat" or "adaptive"
 natural_scroll = false      # reverse scroll direction
 
+# ─── Touchscreen / tablet ───────────────────────────────────────────────
+# No touchscreen or tablet is attached to this machine right now (only the
+# Synaptics touchpad), so these are inert here — they take effect if you
+# plug one in, or carry this config to another machine.
+[input.touch]
+enable = true               # enable touchscreen support
+# map_to_output = "eDP-1"   # only needed to disambiguate two same-size panels
+
+[input.tablet]
+# map_to_output = "eDP-1"   # auto-detected from libinput tags / physical size
+
 [cursor]
 theme = "Bibata-Modern-Ice"
 size = 24                   # sets XCURSOR_SIZE
@@ -98,11 +131,20 @@ camera_speed = 0.3       # camera lerp factor (higher = faster)
 auto_navigate_on_close = true  # on close, pan to the newly focused window if off-screen
 nudge_step = 60             # px per nudge-window action (mod-shift-arrow by default)
 pan_step = 100.0            # px per pan-viewport action (mod-ctrl-arrow by default)
-# Anchors: canvas points discoverable by center-nearest (4-finger swipe / Mod+Arrow)
-# even when no window is there. Uses Y-up coordinate system.
-# anchors = [[0, 0]]
-# Example with 4 corners:
-# # anchors = [[0, 0], [-1750, 1750], [1750, 1750], [1750, -1750], [-1750, -1750]]
+# Canvas points that center-nearest (Mod+Arrow / 4-finger swipe) will stop at
+# even when no window is there — gives the empty canvas some structure.
+anchors = [[0, 0], [-1750, 1750], [1750, 1750], [1750, -1750], [-1750, -1750]]
+
+# Named canvas points for go-to-bookmark / set-bookmark / move-to-bookmark,
+# already bound by default to Mod+1..4 (jump) and Mod+Shift+1..4 (save here).
+# Also reachable from scripts: `driftwm msg bookmark 1`.
+# These are only startup SEEDS — with [session].restore_bookmarks = true above,
+# whatever you set at runtime wins from then on.
+[navigation.bookmarks]
+"1" = [-1750, 1750]    # top-left     — scratch / notes
+"2" = [1750, 1750]     # top-right    — comms
+"3" = [1750, -1750]    # bottom-right — media
+"4" = [-1750, -1750]   # bottom-left  — spare
 
 [navigation.edge_pan]
 # zone = 100.0                # activation zone width (px from viewport edge)
@@ -270,7 +312,7 @@ path = "/usr/share/driftwm/wallpapers/animated/dense_clouds.glsl"
 
 [keybindings]
   "Mod+A" = "spawn bash $HOME/.config/Scripts/auto_detect_terminal.sh"
-  "Mod+B" = "exec librewolf"
+  "Mod+B" = "exec firefox"                 # was librewolf (not installed)
   "Mod+C" = "spawn bash $HOME/.config/Scripts/rofi_clipboard.sh"
   "Mod+D" = "spawn pkill thunar || thunar"
   "Mod+E" = "spawn footclient --app-id bluetui -e bluetui"
@@ -281,7 +323,7 @@ path = "/usr/share/driftwm/wallpapers/animated/dense_clouds.glsl"
   "Mod+J" = "center-nearest down"
   "Mod+K" = "center-nearest up"
   "Mod+L" = "center-nearest right"
-  "Mod+M" = "exec Telegram"
+  "Mod+M" = "exec signal-desktop"          # was Telegram (not installed)
   "Mod+N" = "spawn footclient --app-id yazi -e yazi"
   "Mod+O" = "zoom-to-fit"
   "Mod+P" = "spawn pkill wlogout || wlogout"
@@ -303,13 +345,13 @@ path = "/usr/share/driftwm/wallpapers/animated/dense_clouds.glsl"
   "Mod+Shift+R" = "spawn bash $HOME/.config/Scripts/screen_recorder.sh"
   "Mod+Delete"= "spawn cliphist wipe && notify-send 'Clipboard cleared'"
   "Mod+Space" = "spawn pkill rofi || rofi -show drun -theme $HOME/.config/rofi/launchpad.rasi"
-  "Shift+Return" = "spawn footclient --app-id aichat -e aichat"
+  "Shift+Return" = "spawn footclient --app-id claude -e claude"   # was aichat (not installed)
   "Alt+Return" = "spawn bash $HOME/.config/Scripts/dashboard_toggle.sh"
   "Mod+Return" = "spawn bash $HOME/.config/Scripts/auto_detect_terminal.sh"
   "Mod+Backslash" = "spawn bash $HOME/.config/Scripts/smassh.sh"
   "Alt+O" = "spawn systemctl poweroff"
   "Alt+R" = "spawn systemctl reboot"
-  "Alt+S" = "spawn systemctl suspend ; bash ~/.config/Scripts/random_wall_on_lockscr.sh"
+  "Alt+S" = "spawn systemctl suspend"   # swayidle's before-sleep does the locking
   "Alt+L" = "spawn bash ~/.config/Scripts/random_wall_on_lockscr.sh"
   "Alt+W" = "spawn pkill rofi || bash $HOME/.config/Scripts/wallpaper_switcher.sh"
   "Alt+D" = "spawn rfkill toggle all"
@@ -318,7 +360,7 @@ path = "/usr/share/driftwm/wallpapers/animated/dense_clouds.glsl"
   "Alt+N" = "reload-config"
   "Alt+F" = "fit-window"
   "Alt+Q" = "spawn foot -c $HOME/.config/foot/foot_for_cava.ini --app-id cava -e cava"
-  "Alt+K" = "spawn pkill kdeconnect-app || kdeconnect-app"
+  "Alt+K" = "spawn mkdir -p $HOME/Pictures && driftwm msg screenshot all -o $HOME/Pictures/canvas-$(date +%Y%m%d-%H%M%S).png && notify-send 'Canvas captured'"   # was kdeconnect-app (not installed)
   "Alt+G" = "spawn pkill nwg-look || nwg-look"
 
   "XF86AudioRaiseVolume" = "spawn wpctl set-volume -l 1.2 @DEFAULT_AUDIO_SINK@ 10%+ && paplay /usr/share/sounds/freedesktop/stereo/audio-volume-change.oga"
@@ -375,6 +417,20 @@ path = "/usr/share/driftwm/wallpapers/animated/dense_clouds.glsl"
 # "mod+ctrl+down" = "pan-viewport down"
 # "mod+ctrl+left" = "pan-viewport left"
 # "mod+ctrl+right" = "pan-viewport right"
+
+# ─── Window & canvas actions (driftwm verbs that were never bound) ──────
+  "Mod+U" = "suspend-window"          # close but leave a relaunchable stand-in
+  "Mod+I" = "fill-window"             # grow into free space; press again to restore
+  "Mod+V" = "toggle-pin-to-screen"    # lock window to the screen, ignores pan/zoom
+  "Mod+Shift+F" = "fit-window-snapped"
+  "Mod+Shift+C" = "center-window"
+  "Mod+Shift+T" = "set-trackpad toggle"   # palm-rejection escape hatch
+  "Mod+equal" = "zoom-in"
+  "Mod+minus" = "zoom-out"
+  "Mod+Shift+V" = "spawn driftwm msg opacity 0.85 || true"   # dim the focused window
+  "Mod+Ctrl+V" = "spawn driftwm msg opacity 1"               # back to opaque
+# Bookmarks Mod+1..4 (jump) and Mod+Shift+1..4 (save here) are built-in
+# defaults — see [navigation.bookmarks] above for where they point.
 "mod+tab" = "cycle-windows forward"
 "mod+shift+tab" = "cycle-windows backward"
 # "mod+equal" = "zoom-in"
@@ -656,3 +712,46 @@ path = "/usr/share/driftwm/wallpapers/animated/dense_clouds.glsl"
 [[window_rules]]
   app_id = "kitty"
   blur = true
+
+
+# ─── Window rules ───────────────────────────────────────────────────────
+# All matching rules merge in order; later scalars win, boolean flags are
+# sticky-on. `driftwm msg state` prints a live window's app_id and title.
+
+# Picture-in-Picture floats above the canvas and ignores pan/zoom.
+[[window_rules]]
+title            = "Picture-in-Picture"
+pinned_to_screen = true
+position         = [0, -300]      # output-relative: 300px below center
+
+# TUI scratchpads launched from the Alt/Mod cluster: frosted, and never
+# left behind as suspended stand-ins on a restart.
+[[window_rules]]
+app_id = "/^(btop|yazi|cmus|nmtui|bluetui|cava|claude|smassh)$/"
+blur = true
+opacity = 0.92
+restore_windows = false
+suspend_on_close = false
+
+# wlogout is a layer surface (decoration/chrome fields don't apply to those) —
+# the existing `logout_dialog` rule above covers the dialog window itself.
+[[window_rules]]
+app_id = "wlogout"
+blur = true
+
+# Browsers and the file manager are worth restoring after a relogin.
+[[window_rules]]
+app_id = "/^(firefox|helium|thunar|signal)$/"
+restore_windows = true
+
+# Video stays opaque — transparency costs direct scan-out on fullscreen.
+[[window_rules]]
+app_id = "/^(mpv|vlc)$/"
+opacity = 1.0
+preserve_aspect_ratio = true
+restore_windows = false
+
+# Waybar: keep the bar above other layer surfaces (mako, wallpaper daemons).
+[[window_rules]]
+app_id = "waybar"
+layer_order = 10

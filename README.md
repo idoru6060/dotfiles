@@ -17,8 +17,8 @@ modules you switch on one at a time.
 1. Install with no desktop (CachyOS installer, "No Desktop" / minimal; or `archinstall` minimal
    profile). Log in at the TTY as your user.
 2. `sudo pacman -S git stow` and clone this repo to `~/dotfiles`.
-3. `./bootstrap.sh base hardware audio network fonts fish` — then add a desktop
-   (`driftwm` or `mango-noctalia`), a login manager (`login-lemurs`), and whatever else you want.
+3. `./bootstrap.sh base hardware audio network fonts fish` — then `driftwm` for the desktop,
+   a login manager (`login-lemurs`), and whatever else you want.
 4. Read the notes it prints. Each module's `NOTES` file lists what it can't do for you.
 5. Put back the things that aren't config (see "Not in this repo").
 
@@ -38,8 +38,7 @@ These configs assume the username stays `winter`, or still point at the old repo
 username and most of them just work; otherwise fix them after bootstrap.
 
 - `/home/winter/...`: `ai-local` (qwen, qwen-server, llama-server.service), `fish` (00-local.fish),
-  `mango-noctalia` (bind.conf, noctalia config/settings), `plan9` (.gitconfig, the acme/sam/9term
-  .desktop files), `theming` (QtProject.conf)
+  `plan9` (.gitconfig, the acme/sam/9term .desktop files), `theming` (QtProject.conf)
 - `~/hobbyist-dotfiles`: the fish `gacp` function and `bip` alias (they commit and push *to that
   repo*), `bash/bashrc`, `waybar-kit` Scripts/animation_switcher.sh, `yazi` keymap.toml.
   Repoint them at `~/dotfiles` or delete them.
@@ -51,7 +50,7 @@ modules/<name>/
   desc       "category: one-line description"   (shown by ./bootstrap.sh)
   pkgs       repo packages, one per line, # comments allowed
   aur        AUR packages
-  deps       other modules pulled in automatically (driftwm → waybar-kit, foot, theming)
+  deps       other modules pulled in automatically (driftwm → waybar-kit, foot, theming, hyprlock)
   capture    paths under $HOME that capture.sh copies into files/
   files/     mirrors $HOME; stow links each file into place
   setup.sh   one-time steps: enable services, install root files. Runs once per machine
@@ -74,9 +73,10 @@ bootstrap moves it to `<name>.pre-dotfiles.<timestamp>` instead of overwriting i
   into a module or drop it. `bootstrap.sh unsorted` installs them all as-is.
 - **`cachyos`**: only installable from CachyOS repos. Kernels are the default plus lts as a
   fallback, each with its ZFS module (the gcc build was dropped).
-- **Desktops**: `driftwm` was running on 2026-09-11; `mango-noctalia` was the desktop before that.
-  `hyprland`, `niri`, `qtile`, `newm`, `dms` are configs for compositors you tried. Their configs
-  are here, and most of them weren't installed.
+- **Desktop**: `driftwm` is the only one. On 2026-09-12 every other compositor was removed —
+  `mango-noctalia`, `niri`, `qtile`, `newm`, `dms`, and Hyprland's WM config. `git log` has them
+  if you ever want one back; `hyprlock` survives as its own module because driftwm's lock screen
+  (Alt+L, and swayidle from the autostart) still uses it.
 - **`system-etc`**: copies of the /etc files you changed. Reference only; see its `root/README`.
 
 ## Not in this repo (back these up separately — phase 2)
@@ -85,7 +85,7 @@ bootstrap moves it to `<name>.pre-dotfiles.<timestamp>` instead of overwriting i
 - Reticulum/NomadNet identities in `~/.reticulum`, `~/.nomadnetwork`
 - `~/.local/share/fonts` (SF Pro and others can't go in a public repo)
 - Browser profiles, Signal, Steam, Docker Desktop, Codex, and other app data under `~/.config`
-- Source trees: `~/projects`, `~/github`, `~/inferno64`, `~/newm`, `~/st`, `~/build`
+- Source trees: `~/projects`, `~/github`, `~/inferno64`, `~/st`, `~/build`
 - Documents, Pictures, Wallpapers, Videos, and the rest of `$HOME`
 - Claude Code settings in `~/.claude` (holds credentials; copy privately)
 
@@ -96,6 +96,5 @@ pieces, fish, bash, nvim, yazi, the terminals, btop/bat/fastfetch/cava, cmus/mpv
 Plasma rc files) started as
 [BlackSparkz/hobbyist-dotfiles](https://github.com/BlackSparkz/hobbyist-dotfiles) and was
 edited locally. That repo is GPL-3.0; its license is in `LICENSES/hobbyist-dotfiles-GPL-3.0`.
-The mango config started as [DreamMaoMao/mango-config](https://github.com/DreamMaoMao/mango-config).
 Emacs, Kakoune, tmux, plan9 and acme-mouse configs are original, from the earlier
 `~/.config/dotfiles` repo.
