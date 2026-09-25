@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 
+# Already locked (Alt+L, then idle timeout or suspend): leave the running lock alone
+pidof hyprlock >/dev/null && exit 0
+
 WALL_DIR="$HOME/Wallpapers"
 THEME_DIR="$HOME/.config/hypr/hyprlock_themes"
 
