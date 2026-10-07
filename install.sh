@@ -13,6 +13,7 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 LINKS=(
     "emacs/init.el           $CONFIG/emacs/init.el"
     "emacs/early-init.el     $CONFIG/emacs/early-init.el"
+    "emacs/my-functions.el   $CONFIG/emacs/my-functions.el"
     "emacs/themes            $CONFIG/emacs/themes"
     "fish/config.fish        $CONFIG/fish/config.fish"
     "starship/starship.toml  $CONFIG/starship.toml"

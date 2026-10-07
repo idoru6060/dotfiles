@@ -10,7 +10,7 @@ Personal dotfiles for an Arch/CachyOS Linux setup using Wayland-based tiling com
 
 | Repo path                       | Live location                          |
 | ------------------------------- | -------------------------------------- |
-| `emacs/init.el`, `early-init.el`| `~/.config/emacs/` (or `~/.emacs.d/`)  |
+| `emacs/init.el`, `early-init.el`, `my-functions.el` | `~/.config/emacs/` (Emacs prefers `~/.emacs.d/` if it exists — keep it absent) |
 | `emacs/themes/noctalia-theme.el`| `~/.config/emacs/themes/`              |
 | `fish/config.fish`              | `~/.config/fish/config.fish`           |
 | `starship/starship.toml`        | `~/.config/starship.toml`              |

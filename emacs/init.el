@@ -103,7 +103,7 @@
 ;; Install: apt install fonts-jetbrains-mono (or Nerd Font variant from GitHub)
 (set-face-attribute 'default nil
                     :family "JetBrainsMono Nerd Font"
-                    :height 130)    ; 13pt — adjust to your display/preference
+                    :height 240)    ; 24pt — adjust to your display/preference
 
 
 ;;; ============================================================================
@@ -181,6 +181,16 @@
      '("0" . meow-digit-argument)
      '("/" . meow-keypad-describe-key)
      '("?" . meow-cheatsheet)
+     ;; SPC ; = M-x — the one-chord command prompt.
+     ;; M-x was never unbound in Emacs (meow only rebinds UNMODIFIED keys);
+     ;; qtile's Alt+x binding was swallowing it compositor-wide. That's now
+     ;; removed, but keep this anyway: SPC m x via keypad is clumsy, and
+     ;; <escape> is bound to `ignore' below so there is no ESC-x fallback.
+     ;; NOTE: meow's leader IS `mode-specific-map', so these also land on
+     ;; C-c ; and C-c : — harmless here, but that's why a major mode could
+     ;; in principle shadow them.
+     '(";" . execute-extended-command)
+     '(":" . execute-extended-command)  ; same key without releasing shift
      '("'" . avy-goto-line))
 
     ;; --- NORMAL state keybindings ---
@@ -300,14 +310,13 @@
 ;;; ============================================================================
 ;;; SECTION 4: Theme & Visual Polish
 ;;; ============================================================================
-;; Catppuccin is a community-driven pastel theme with excellent contrast ratios.
-;; It's become the de facto "modern" theme across editors, terminals, and GUIs.
-;; Variants: latte (light), frappe, macchiato, mocha (darkest)
+;; Noctalia is a wallpaper-derived palette shared across this dotfiles repo
+;; (starship, tmux, niri-shell). The theme file lives under emacs/themes/ in
+;; the same repo and is loaded from there directly — no MELPA package.
 
-(use-package catppuccin-theme
-  :config
-  (setq catppuccin-flavor 'mocha)     ; The darkest variant
-  (load-theme 'catppuccin :no-confirm))
+(add-to-list 'custom-theme-load-path
+             (expand-file-name "themes" user-emacs-directory))
+(load-theme 'noctalia :no-confirm)
 
 ;; Doom Modeline: the modeline (status bar) from Doom Emacs, extracted as a
 ;; standalone package. Shows buffer name, git branch, LSP status, etc.
@@ -572,8 +581,8 @@
         (cpp        "https://github.com/tree-sitter/tree-sitter-cpp")
         (bash       "https://github.com/tree-sitter/tree-sitter-bash")
         (json       "https://github.com/tree-sitter/tree-sitter-json")
-        (toml       "https://github.com/tree-sitter/tree-sitter-toml")
-        (yaml       "https://github.com/tree-sitter/tree-sitter-yaml")
+        (toml       "https://github.com/tree-sitter-grammars/tree-sitter-toml")
+        (yaml       "https://github.com/tree-sitter-grammars/tree-sitter-yaml")
         (html       "https://github.com/tree-sitter/tree-sitter-html")
         (css        "https://github.com/tree-sitter/tree-sitter-css")
         (elisp      "https://github.com/Wilfred/tree-sitter-elisp")
@@ -594,7 +603,7 @@
         (css-mode        . css-ts-mode)
         (c-mode          . c-ts-mode)
         (c++-mode        . c++-ts-mode)
-        (bash-mode       . bash-ts-mode)
+        (sh-mode         . bash-ts-mode)
         (yaml-mode       . yaml-ts-mode)
         (toml-mode       . toml-ts-mode)))
 
@@ -677,9 +686,10 @@
 
 ;; --- Common Lisp / SLIME ---
 (use-package slime
-  :custom
-  (inferior-lisp-program "sbcl")
   :config
+  ;; Set in :config rather than :custom: SLIME defines this variable itself
+  ;; when it loads, which would reset a :custom value back to "lisp".
+  (setq inferior-lisp-program "sbcl")
   ;; slime-fancy bundles the most useful contribs: completion, arglist
   ;; display, autodoc, REPL, inspector, and more.
   ;; slime-asdf: ASDF system loading from within SLIME.
@@ -789,6 +799,25 @@ A nil command means there's no equivalent for that Lisp."
   ;; up and fight it. Turn electric-pair off locally wherever paredit lives.
   (add-hook 'paredit-mode-hook
             (lambda () (electric-pair-local-mode -1))))
+
+;; --- Emacs Lisp: eldoc, flymake, and personal functions ---
+;; Eldoc shows a function's signature in the echo area as you type.
+;; Flymake is already enabled for all prog-modes (Section 9); elisp buffers
+;; get byte-compile and checkdoc diagnostics from it.
+(use-package elisp-mode
+  :ensure nil
+  :hook ((emacs-lisp-mode . eldoc-mode)
+         (emacs-lisp-mode . flymake-mode))
+  :custom
+  (eldoc-idle-delay 0.2))
+
+;; Emacs 30+ refuses to run elisp flymake backends on "untrusted" buffers.
+;; Trust files under the config dir; *scratch* has no file so stays untrusted.
+(add-to-list 'trusted-content (abbreviate-file-name user-emacs-directory))
+
+;; Personal functions live in my-functions.el. Evaluate a defun there with
+;; C-M-x, or reload the whole file with M-x load-file.
+(load (expand-file-name "my-functions.el" user-emacs-directory) 'noerror)
 
 
 ;;; ============================================================================
@@ -916,21 +945,83 @@ A nil command means there's no equivalent for that Lisp."
 
 
 ;;; ============================================================================
-;;; SECTION 14: Org Mode (Bonus)
+;;; SECTION 14: Org Mode
 ;;; ============================================================================
 ;; Org-mode is Emacs's killer app for notes, TODOs, literate programming,
-;; and documentation. Enabled by default for .org files. Minimal config here —
-;; org is a rabbit hole you can explore later.
+;; and documentation. Everything below revolves around a single directory,
+;; `org-directory', which holds all your org files.
+;;
+;; THE THREE FILES:
+;;   todo.org    — tasks captured with `C-c c t', shown in the agenda
+;;   notes.org   — freeform notes captured with `C-c c n'
+;;   journal.org — dated entries captured with `C-c c j', newest date on top
+;;
+;; KEY ENTRY POINTS:
+;;   C-c a   — org-agenda: your task dashboard (today, this week, all TODOs)
+;;   C-c c   — org-capture: jot something down from anywhere without
+;;             switching context, then get thrown right back to what you
+;;             were doing
+;;   C-c L   — org-store-link: remember the current location (file, buffer
+;;             position, or heading) so you can C-c C-l to insert a link to
+;;             it later, e.g. from a TODO back to the code you were reading
+;;
+;; INSIDE AN ORG BUFFER:
+;;   TAB          — cycle visibility of the heading at point
+;;   S-TAB        — cycle visibility of the whole buffer
+;;   M-RET        — insert new heading/item at the same level
+;;   C-c C-t      — cycle TODO state (TODO -> DONE -> none)
+;;   C-c C-s      — schedule (adds a date the agenda uses)
+;;   C-c C-d      — set deadline
+;;   C-c C-c      — execute code block at point (with confirmation, see below)
+;;   C-c C-x C-l  — remember: M-x org-latex-preview-buffer, previews LaTeX
+;;
+;; SAFETY: `org-confirm-babel-evaluate' is left at its default (t), so Emacs
+;; asks before running any code block. Org files can embed executable code —
+;; this stops a random .org file you open from running code without asking.
 
 (use-package org
   :ensure nil                          ; Built-in
+  :bind
+  ("C-c a" . org-agenda)
+  ("C-c c" . org-capture)
+  ("C-c L" . org-store-link)   ; C-c l is the Lisp prefix (Section 9b)
   :custom
+  (org-directory "~/org/")
+  (org-agenda-files (list org-directory))
   (org-startup-indented t)             ; Visually indent headings
   (org-hide-leading-stars t)           ; Clean heading display
   (org-return-follows-link t)          ; Enter follows links
   (org-src-fontify-natively t)         ; Syntax highlighting in code blocks
   (org-src-tab-acts-natively t)        ; TAB works in code blocks
-  (org-confirm-babel-evaluate nil))    ; Don't ask before evaluating code blocks
+  ;; Capture templates: `%?' is where point lands, `%U' inserts an inactive
+  ;; timestamp, `%a' inserts a link back to where you invoked capture from.
+  (org-capture-templates
+   '(("t" "Todo" entry (file+headline "todo.org" "Tasks")
+      "* TODO %?\n  %U\n  %a")
+     ("n" "Note" entry (file+headline "notes.org" "Notes")
+      "* %?\n  %U\n  %a")
+     ("j" "Journal" entry (file+olp+datetree "journal.org")
+      "* %U %?")))
+  :config
+  ;; Create the org directory on first run so capture doesn't choke on a
+  ;; missing target directory.
+  (unless (file-directory-p org-directory)
+    (make-directory org-directory t))
+  ;; Languages you can execute from a code block with `C-c C-c'. Add more
+  ;; (e.g. (js . t)) as you need them — the symbol matches the block's
+  ;; language tag, e.g. #+begin_src python.
+  (org-babel-do-load-languages
+   'org-babel-load-languages
+   '((emacs-lisp . t)
+     (python     . t)
+     (shell      . t))))
+
+;; --- Org Modern: cleaner visual rendering ---
+;; Replaces the raw `**** ' stars, `[#A]' priority cookies, and `|---|' table
+;; syntax with tidier Unicode equivalents. Purely cosmetic — the underlying
+;; file is still plain text.
+(use-package org-modern
+  :hook (org-mode . org-modern-mode))
 
 
 ;;; ============================================================================
@@ -1013,6 +1104,7 @@ A nil command means there's no equivalent for that Lisp."
 ;;
 ;;    AVY (jump anywhere):
 ;;      '          — avy-goto-char-timer: type a char, pick the label to jump
+;;      SPC ; / :  — M-x (execute-extended-command)
 ;;      SPC '      — avy-goto-line: jump to any visible line
 ;;      C-' / M-'  — same as above (work in INSERT mode too)
 ;;
@@ -1029,6 +1121,7 @@ A nil command means there's no equivalent for that Lisp."
 ;;      SPC x SPC g → C-x g   (magit — extra SPC removes C- from g)
 ;;      SPC h f    → C-h f    (describe function)
 ;;      SPC c ...  → C-c ...  (mode-specific commands)
+;;      SPC m x    → M-x     (m = the Meta prefix; SPC ; is the shortcut)
 ;;      SPC ?      → meow cheatsheet
 ;;
 ;;  EMACS BINDINGS (work in INSERT mode and via KEYPAD):
@@ -1042,6 +1135,15 @@ A nil command means there's no equivalent for that Lisp."
 ;;    M-0          — toggle treemacs file tree
 ;;    C-c t        — open terminal (eat)
 ;;    C-.          — embark act (contextual actions)
+;;
+;;  ORG MODE (files live in ~/org/):
+;;    C-c a        — org-agenda (task dashboard)
+;;    C-c c        — org-capture (t=todo, n=note, j=journal)
+;;    C-c L        — org-store-link (for linking back to this spot later)
+;;    TAB / S-TAB  — cycle visibility (heading / whole buffer)
+;;    C-c C-t      — cycle TODO state
+;;    C-c C-s      — schedule      C-c C-d — set deadline
+;;    C-c C-c      — execute code block at point (asks to confirm first)
 ;;
 ;;  LISP DEVELOPMENT:
 ;;    SPC l (= C-c l) — same keys in Clojure, Common Lisp and Emacs Lisp:
