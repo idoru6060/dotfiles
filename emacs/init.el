@@ -632,7 +632,9 @@
 ;;     The classic Common Lisp environment. Connects to an SBCL (or other
 ;;     CL implementation) image over a socket. The image stays alive between
 ;;     sessions — you build up a running Lisp, not just edit files.
-;;     Install SBCL: pacman -S sbcl  (or sbcl from your distro/nix)
+;;     Install SBCL: emerge dev-lisp/sbcl  /  pacman -S sbcl
+;;     slime-quicklisp (below) also wants Quicklisp loaded from ~/.sbclrc
+;;     (see sbcl/sbclrc in this repo).
 ;;     Start with M-x slime.
 ;;     Key bindings in lisp-mode:
 ;;       C-c C-c   — compile defun at point
@@ -684,6 +686,92 @@
   ;; slime-quicklisp: install libraries via Quicklisp from within SLIME.
   (slime-setup '(slime-fancy slime-asdf slime-quicklisp)))
 
+;; --- One set of Lisp keys for every Lisp: SPC l ---
+;; CIDER and SLIME each ship their own C-c C-… bindings, and they don't
+;; quite line up (C-c C-c compiles in SLIME but evals in CIDER, docs live
+;; under different keys, etc.). This adds a single prefix, C-c l, whose
+;; keys do the same job in Clojure, Common Lisp and Emacs Lisp: each key
+;; picks the CIDER, SLIME or built-in command based on the major mode.
+;;
+;; Meow looks leader keys up in C-c (`mode-specific-map'), so in NORMAL
+;; state SPC l e runs C-c l e. Only plain letters are bound here — meow
+;; tries C-c l C-e first and falls back to C-c l e when that's unbound.
+
+(defun my/lisp-dispatch (clojure common-lisp elisp)
+  "Run the CLOJURE, COMMON-LISP or ELISP command, chosen by major mode.
+A nil command means there's no equivalent for that Lisp."
+  (let ((cmd (cond ((derived-mode-p 'clojure-mode 'cider-repl-mode) clojure)
+                   ((derived-mode-p 'lisp-mode 'slime-repl-mode) common-lisp)
+                   ((derived-mode-p 'emacs-lisp-mode 'lisp-interaction-mode
+                                    'inferior-emacs-lisp-mode)
+                    elisp))))
+    (if cmd
+        (call-interactively cmd)
+      (user-error "No Lisp command for this key in %s" major-mode))))
+
+(defmacro my/define-lisp-command (name doc clojure common-lisp elisp)
+  "Define NAME as a command that dispatches via `my/lisp-dispatch'."
+  `(defun ,name ()
+     ,doc
+     (interactive)
+     (my/lisp-dispatch ,clojure ,common-lisp ,elisp)))
+
+;;                       name                   doc
+;;                       CIDER                  SLIME                    Emacs Lisp
+(my/define-lisp-command my/lisp-start          "Start or connect to a REPL."
+                        #'cider-jack-in-clj    #'slime                  #'ielm)
+(my/define-lisp-command my/lisp-repl           "Switch to the REPL."
+                        #'cider-switch-to-repl-buffer #'slime-switch-to-output-buffer #'ielm)
+(my/define-lisp-command my/lisp-quit           "Quit the REPL."
+                        #'cider-quit           #'slime-quit-lisp        nil)
+(my/define-lisp-command my/lisp-eval-last-sexp "Eval the sexp before point."
+                        #'cider-eval-last-sexp #'slime-eval-last-expression #'eval-last-sexp)
+(my/define-lisp-command my/lisp-eval-defun     "Eval/compile the top-level form at point."
+                        #'cider-eval-defun-at-point #'slime-compile-defun #'eval-defun)
+(my/define-lisp-command my/lisp-eval-region    "Eval the region."
+                        #'cider-eval-region    #'slime-eval-region      #'eval-region)
+(my/define-lisp-command my/lisp-load-buffer    "Load/compile the whole buffer."
+                        #'cider-load-buffer    #'slime-compile-and-load-file #'eval-buffer)
+(my/define-lisp-command my/lisp-pprint         "Eval the sexp before point and pretty-print it."
+                        #'cider-pprint-eval-last-sexp #'slime-pprint-eval-last-expression #'pp-eval-last-sexp)
+(my/define-lisp-command my/lisp-macroexpand    "Macroexpand the form at point once."
+                        #'cider-macroexpand-1  #'slime-macroexpand-1    #'pp-macroexpand-last-sexp)
+(my/define-lisp-command my/lisp-doc            "Show documentation for the symbol at point."
+                        #'cider-doc            #'slime-describe-symbol  #'helpful-at-point)
+(my/define-lisp-command my/lisp-inspect        "Inspect a value."
+                        #'cider-inspect-last-sexp #'slime-inspect       nil)
+(my/define-lisp-command my/lisp-find-definition "Jump to the definition of the symbol at point."
+                        #'xref-find-definitions #'slime-edit-definition #'xref-find-definitions)
+(my/define-lisp-command my/lisp-go-back        "Jump back from a definition."
+                        #'xref-go-back         #'slime-pop-find-definition-stack #'xref-go-back)
+(my/define-lisp-command my/lisp-test           "Run the test at point."
+                        #'cider-test-run-test  nil                      nil)
+(my/define-lisp-command my/lisp-test-ns        "Run all tests in the namespace."
+                        #'cider-test-run-ns-tests nil                   nil)
+
+(defvar-keymap my/lisp-map
+  :doc "SPC l / C-c l: the same Lisp keys for CIDER, SLIME and Emacs Lisp."
+  :prefix 'my/lisp-map
+  "j" #'my/lisp-start
+  "z" #'my/lisp-repl
+  "q" #'my/lisp-quit
+  "e" #'my/lisp-eval-last-sexp
+  "d" #'my/lisp-eval-defun
+  "r" #'my/lisp-eval-region
+  "b" #'my/lisp-load-buffer
+  "p" #'my/lisp-pprint
+  "m" #'my/lisp-macroexpand
+  "k" #'my/lisp-doc
+  "i" #'my/lisp-inspect
+  "." #'my/lisp-find-definition
+  "," #'my/lisp-go-back
+  "t" #'my/lisp-test
+  "T" #'my/lisp-test-ns)
+
+(keymap-set mode-specific-map "l" 'my/lisp-map)
+(with-eval-after-load 'which-key
+  (which-key-add-key-based-replacements "C-c l" "lisp"))
+
 ;; --- Paredit: structural S-expression editing ---
 ;; Essential for all Lisp modes. Keeps parens balanced and gives you
 ;; slurp/barf/splice/raise operations for reshaping code structure.
@@ -695,7 +783,12 @@
    (clojure-mode       . paredit-mode)
    (clojurescript-mode . paredit-mode)
    (cider-repl-mode    . paredit-mode)
-   (scheme-mode        . paredit-mode)))
+   (scheme-mode        . paredit-mode))
+  :config
+  ;; Paredit handles paren insertion structurally; electric-pair would double
+  ;; up and fight it. Turn electric-pair off locally wherever paredit lives.
+  (add-hook 'paredit-mode-hook
+            (lambda () (electric-pair-local-mode -1))))
 
 
 ;;; ============================================================================
@@ -848,11 +941,11 @@
 ;; Kill current buffer without confirmation (instead of C-x k then RET)
 (global-set-key (kbd "C-x k") 'kill-current-buffer)
 
-;; Open a terminal inside Emacs. `vterm' is the best terminal emulator
-;; for Emacs but requires compilation. For simplicity we use the built-in
-;; `eat' or `ansi-term'. Uncomment vterm if you want the full experience.
-;; (use-package vterm :bind ("C-c t" . vterm))
-(global-set-key (kbd "C-c t") 'ansi-term)
+;; Open a terminal inside Emacs. `eat' (Emulate A Terminal) is a pure-elisp
+;; terminal emulator — no native compilation needed (unlike vterm). It's the
+;; modern replacement for ansi-term and integrates with shell sessions.
+(use-package eat
+  :bind ("C-c t" . eat))
 
 ;; Quick window management
 (global-set-key (kbd "M-o") 'other-window)        ; Faster than C-x o
@@ -860,7 +953,8 @@
 ;; Font size adjustment (C-+ to increase, C-- to decrease)
 (global-set-key (kbd "C-=") 'text-scale-increase)
 (global-set-key (kbd "C--") 'text-scale-decrease)
-(global-set-key (kbd "C-0") 'text-scale-set)
+;; text-scale-set takes a numeric arg; bare binding wouldn't pass one.
+(global-set-key (kbd "C-0") (lambda () (interactive) (text-scale-set 0)))
 
 
 ;;; ============================================================================
@@ -946,10 +1040,20 @@
 ;;    M-n / M-p    — next/prev error
 ;;    C-x g        — magit status
 ;;    M-0          — toggle treemacs file tree
-;;    C-c t        — open terminal
+;;    C-c t        — open terminal (eat)
 ;;    C-.          — embark act (contextual actions)
 ;;
 ;;  LISP DEVELOPMENT:
+;;    SPC l (= C-c l) — same keys in Clojure, Common Lisp and Emacs Lisp:
+;;      SPC l j    — start REPL (cider-jack-in / slime / ielm)
+;;      SPC l z    — switch to REPL       SPC l q  — quit REPL
+;;      SPC l e    — eval sexp before point
+;;      SPC l d    — eval/compile defun   SPC l r  — eval region
+;;      SPC l b    — load/compile buffer  SPC l p  — eval + pretty-print
+;;      SPC l m    — macroexpand-1        SPC l i  — inspect
+;;      SPC l k    — documentation for symbol at point
+;;      SPC l .    — jump to definition   SPC l ,  — jump back
+;;      SPC l t/T  — run test at point / namespace tests (Clojure only)
 ;;    CIDER (Clojure) — M-x cider-jack-in to connect:
 ;;      C-c C-c    — eval defun at point
 ;;      C-c C-e    — eval sexp before point (result inline)

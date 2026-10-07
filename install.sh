@@ -22,6 +22,7 @@ LINKS=(
     "mango/keybindings.conf  $CONFIG/mango/keybindings.conf"
     "zsh/zshrc               $HOME/.zshrc"
     "zsh/zshrc_local         $HOME/.zshrc_local"
+    "sbcl/sbclrc             $HOME/.sbclrc"
     "scripts/bandcamp-play   $HOME/.local/bin/bandcamp-play"
     "scripts/bandcamp-sort   $HOME/.local/bin/bandcamp-sort"
     "scripts/bandcamp-unpack $HOME/.local/bin/bandcamp-unpack"

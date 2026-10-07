@@ -21,6 +21,7 @@ Personal dotfiles for an Arch/CachyOS Linux setup using Wayland-based tiling com
 | `zsh/zshrc`                     | `~/.zshrc` (mawww's; sources `~/.zshrc_local` last) |
 | `zsh/zshrc_local`               | `~/.zshrc_local` (user's p10k/fzf/plugins setup) |
 | `scripts/*`                     | `~/.local/bin/`                        |
+| `sbcl/sbclrc`                   | `~/.sbclrc` (loads Quicklisp for SLIME) |
 
 `install.sh` symlinks all of the above. `kak/kakrc`, `zsh/zshrc`, `scripts/` and the tail of `tmux/tmux.conf` were merged in from Maxime Coste's (mawww) dotfiles, cloned at `config/`.
 
