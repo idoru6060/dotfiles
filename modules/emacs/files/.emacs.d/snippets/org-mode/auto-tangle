@@ -1,0 +1,9 @@
+# -*- mode: snippet -*-
+# name: literate file header (auto-tangle)
+# key: lit
+# --
+#+title: ${1:Title}
+#+property: header-args :tangle ${2:out.el} :mkdirp yes
+#+auto_tangle: t
+
+$0

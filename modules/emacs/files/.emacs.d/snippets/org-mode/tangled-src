@@ -1,0 +1,7 @@
+# -*- mode: snippet -*-
+# name: tangled src block
+# key: tsrc
+# --
+#+begin_src ${1:shell} :tangle ${2:`(file-name-sans-extension (buffer-name))`.sh} :mkdirp yes
+$0
+#+end_src

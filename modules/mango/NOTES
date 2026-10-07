@@ -1,0 +1,3 @@
+Only keybindings.conf lives here; the rest of ~/.config/mango is a separate git repo.
+Media keys call `qs -c noctalia-shell ipc ...`, so they need noctalia-shell running.
+The full laptop mango setup was the `mango-noctalia` module, removed in afff2f0.

@@ -1,5 +1,7 @@
 .emacs.d/init.el
 .emacs.d/early-init.el
+.emacs.d/my-functions.el
+.emacs.d/snippets
 .emacs.d/custom.el
 .emacs.d/bookmarks.eld
 .emacs.d/themes

@@ -1,0 +1,3 @@
+Links the same ~/.zshrc as the `zsh` module: enable one or the other.
+.zshrc is mawww's and sources ~/.zshrc_local last, which expects powerlevel10k in
+~/.local/share/powerlevel10k and fzf-tab; neither is installed by this module.

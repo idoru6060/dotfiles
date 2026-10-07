@@ -1,0 +1,8 @@
+# -*- mode: snippet -*-
+# name: properties drawer
+# key: prop
+# --
+:PROPERTIES:
+:${1:KEY}: ${2:value}
+:END:
+$0

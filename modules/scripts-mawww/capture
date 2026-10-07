@@ -1,0 +1,4 @@
+.local/bin/bandcamp-play
+.local/bin/bandcamp-sort
+.local/bin/bandcamp-unpack
+.local/bin/isolate

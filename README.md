@@ -77,6 +77,9 @@ bootstrap moves it to `<name>.pre-dotfiles.<timestamp>` instead of overwriting i
   `mango-noctalia`, `niri`, `qtile`, `newm`, `dms`, and Hyprland's WM config. `git log` has them
   if you ever want one back; `hyprlock` survives as its own module because driftwm's lock screen
   (Alt+L, and swayidle from the autostart) still uses it.
+- **Gentoo box:** `mango` (keybindings only) is the desktop there, and `kakoune-mawww`,
+  `zsh-mawww`, `fish-minimal` are alternatives to `kakoune`, `zsh`, `fish` that link the same
+  paths — enable one of each pair. No pacman there, so only `--links-only` works.
 - **`system-etc`**: copies of the /etc files you changed. Reference only; see its `root/README`.
 
 ## Not in this repo (back these up separately — phase 2)

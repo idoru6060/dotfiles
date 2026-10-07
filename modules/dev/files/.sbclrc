@@ -1,0 +1,8 @@
+;;; ~/.sbclrc — loaded by every interactive SBCL, including the one SLIME starts.
+
+;;; Same snippet (ql:add-to-init-file) would write: load Quicklisp if installed.
+#-quicklisp
+(let ((quicklisp-init (merge-pathnames "quicklisp/setup.lisp"
+                                       (user-homedir-pathname))))
+  (when (probe-file quicklisp-init)
+    (load quicklisp-init)))

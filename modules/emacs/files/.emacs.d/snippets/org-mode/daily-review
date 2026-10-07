@@ -1,0 +1,11 @@
+# -*- mode: snippet -*-
+# name: daily review
+# key: review
+# --
+* Review `(format-time-string "%Y-%m-%d")`
+** Done today
+- $1
+** Learned
+- $2
+** Tomorrow
+- [ ] $0

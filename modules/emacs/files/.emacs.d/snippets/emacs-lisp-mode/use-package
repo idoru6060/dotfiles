@@ -1,0 +1,8 @@
+# -*- mode: snippet -*-
+# name: use-package block
+# key: up
+# --
+(use-package ${1:package}
+  ${2::hook (${3:prog-mode} . ${4:$1-mode})}
+  :custom
+  ($0))

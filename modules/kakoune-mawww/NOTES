@@ -1,0 +1,2 @@
+Links the same ~/.config/kak/kakrc as the `kakoune` module: enable one or the other.
+From mawww's dotfiles; uses `ag` for grep and tmux for :terminal.
