@@ -1,0 +1,10 @@
+# -*- mode: snippet -*-
+# name: main guard
+# key: main
+# --
+def main() -> None:
+    $0
+
+
+if __name__ == "__main__":
+    main()

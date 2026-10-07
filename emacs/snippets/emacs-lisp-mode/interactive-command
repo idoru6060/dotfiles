@@ -1,0 +1,8 @@
+# -*- mode: snippet -*-
+# name: my/ interactive command
+# key: cmd
+# --
+(defun my/${1:name} ()
+  "${2:Docstring.}"
+  (interactive)
+  $0)

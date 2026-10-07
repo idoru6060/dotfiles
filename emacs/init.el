@@ -318,6 +318,25 @@
              (expand-file-name "themes" user-emacs-directory))
 (load-theme 'noctalia :no-confirm)
 
+;; --- Protesilaos Stavrou's theme collections ---
+;; All installed but none loaded: Noctalia stays the default. Try them live
+;; with C-c T (consult-theme), which previews as you move through the list
+;; and disables the previous theme so they don't stack.
+;;   modus-themes    — the highly legible WCAG-AAA pair (modus-operandi/vivendi
+;;                     plus tinted, deuteranopia and tritanopia variants)
+;;   ef-themes       — colourful but still legible (ef-dream, ef-autumn, ...)
+;;   standard-themes — refined takes on Emacs's stock light/dark look
+;;   doric-themes    — minimal, mostly monochrome (doric-earth, doric-fire, ...)
+;; To make one the default, replace the `load-theme' above, e.g.
+;;   (load-theme 'ef-dream :no-confirm)
+;; Pinned to GNU ELPA, Prot's official channel. ef/standard/doric are built on
+;; modus-themes, and MELPA's modus-themes entry has 404'd before.
+(use-package modus-themes    :defer t :pin gnu)
+(use-package ef-themes       :defer t :pin gnu)
+(use-package standard-themes :defer t :pin gnu)
+(use-package doric-themes    :defer t :pin gnu)
+(global-set-key (kbd "C-c T") #'consult-theme)
+
 ;; Doom Modeline: the modeline (status bar) from Doom Emacs, extracted as a
 ;; standalone package. Shows buffer name, git branch, LSP status, etc.
 ;; Much prettier than the default modeline.
@@ -441,8 +460,12 @@
   :init
   ;; add-hook prepends, so add in reverse of desired try-order.
   ;; Result: dabbrev (words from open buffers) is tried before file paths.
+  ;; `cape-capf-super' merges dabbrev and yasnippet (Section 12) into one
+  ;; popup. Kept separate, dabbrev would answer first and snippets would
+  ;; never appear.
   (add-hook 'completion-at-point-functions #'cape-file)     ; tried second
-  (add-hook 'completion-at-point-functions #'cape-dabbrev)) ; tried first
+  (add-hook 'completion-at-point-functions                  ; tried first
+            (cape-capf-super #'cape-dabbrev #'yasnippet-capf)))
 
 
 ;;; ============================================================================
@@ -877,12 +900,35 @@ A nil command means there's no equivalent for that Lisp."
 ;; into a template with TAB. Useful for boilerplate: "def" → full function
 ;; skeleton, "for" → for loop, etc.
 
+;;
+;; Your own snippets live in the dotfiles repo (emacs/snippets/<major-mode>/)
+;; so they're versioned with the rest of the config. One file per snippet.
+;;   C-c y        — consult-yasnippet: fuzzy-pick a snippet with live preview
+;;   C-c & C-n    — yas-new-snippet: write a new one (C-c C-c saves it)
+;;   C-c & C-v    — yas-visit-snippet-file: edit an existing one
+;;   TAB          — expand the key before point / jump to the next field
+;; Snippets also show up in the corfu popup alongside dabbrev words.
+
 (use-package yasnippet
-  :hook (prog-mode . yas-minor-mode))
+  :hook ((prog-mode text-mode conf-mode) . yas-minor-mode) ; text-mode covers org
+  :custom
+  ;; `file-truename' follows the init.el symlink back into the dotfiles repo.
+  ;; yasnippet-snippets appends its own collection after this.
+  (yas-snippet-dirs
+   (list (expand-file-name "snippets"
+                           (file-name-directory (file-truename user-init-file)))))
+  :config
+  (yas-reload-all))
 
 ;; The community snippet collection — hundreds of snippets for many languages.
 (use-package yasnippet-snippets
   :after yasnippet)
+
+;; Feeds snippets into corfu (wired up in the cape block, Section 6).
+(use-package yasnippet-capf)
+
+(use-package consult-yasnippet
+  :bind ("C-c y" . consult-yasnippet))
 
 
 ;;; ============================================================================
@@ -890,12 +936,55 @@ A nil command means there's no equivalent for that Lisp."
 ;;; ============================================================================
 
 ;; --- Treemacs: file tree sidebar ---
-;; A file explorer panel like VS Code's sidebar. Toggle with M-0.
+;; A file explorer panel like VS Code's sidebar.
+;;   C-c e   — open/close the sidebar
+;;   M-0     — jump into it (opens it if needed)
+;; Inside: RET/TAB open & expand, cf/cd new file/dir, R rename, d delete,
+;;         ? shows every key.
+;; Follow mode keeps the current file highlighted; project-follow swaps the
+;; tree to whichever project.el project you're in.
 (use-package treemacs
-  :bind ("M-0" . treemacs-select-window)
+  :bind
+  ("M-0"   . treemacs-select-window)
+  ("C-c e" . treemacs)
   :custom
   (treemacs-width 30)
-  (treemacs-is-never-other-window t))
+  (treemacs-is-never-other-window t)
+  (treemacs-collapse-dirs 3)           ; show a/b/c as one row when single-child
+  :config
+  (treemacs-follow-mode t)
+  (treemacs-project-follow-mode t)
+  (treemacs-filewatch-mode t)          ; refresh when files change on disk
+  (treemacs-fringe-indicator-mode 'always)
+  ;; `deferred' colours files by git status asynchronously (needs python3).
+  (treemacs-git-mode 'deferred))
+
+;; Same icon set as doom-modeline and dashboard.
+(use-package treemacs-nerd-icons
+  :after treemacs
+  :config (treemacs-load-theme "nerd-icons"))
+
+;; Refresh treemacs' git colours after magit commits/stages.
+(use-package treemacs-magit
+  :after (treemacs magit))
+
+;; --- Apheleia: format on save ---
+;; Runs an external formatter asynchronously after each save and patches
+;; the buffer in place, so point and scroll don't jump. Uses whatever is
+;; installed: ruff for Python, clang-format for C/C++, prettier for JS/CSS,
+;; shfmt for shell, etc. Missing formatters just log to *apheleia-...*.
+;;   C-c F   — toggle formatting in the current buffer
+;;   M-x apheleia-format-buffer — format once, by hand
+;; To turn it off for a whole repo you don't own, drop this in the repo's
+;; .dir-locals.el (or run M-x add-dir-local-variable, nil, apheleia-inhibit, t):
+;;   ((nil . ((apheleia-inhibit . t))))
+(use-package apheleia
+  :bind ("C-c F" . apheleia-mode)
+  :config
+  ;; Default for Python is black; use ruff (sort imports, then format).
+  (dolist (mode '(python-mode python-ts-mode))
+    (setf (alist-get mode apheleia-mode-alist) '(ruff-isort ruff)))
+  (apheleia-global-mode 1))
 
 ;; --- Indent Guides ---
 ;; Show vertical lines at indentation levels. Especially useful for Python
@@ -949,12 +1038,12 @@ A nil command means there's no equivalent for that Lisp."
 ;;; ============================================================================
 ;; Org-mode is Emacs's killer app for notes, TODOs, literate programming,
 ;; and documentation. Everything below revolves around a single directory,
-;; `org-directory', which holds all your org files.
+;; `org-directory' (~/org), laid out like this:
 ;;
-;; THE THREE FILES:
-;;   todo.org    — tasks captured with `C-c c t', shown in the agenda
-;;   notes.org   — freeform notes captured with `C-c c n'
-;;   journal.org — dated entries captured with `C-c c j', newest date on top
+;;   ~/org/todo.org         — tasks captured with `C-c c t', shown in the agenda
+;;   ~/org/notes.org        — quick freeform notes captured with `C-c c n'
+;;   ~/org/roam/            — your linked notes (org-roam, Section 14b)
+;;   ~/org/roam/daily/      — one file per day: the journal (Section 14b)
 ;;
 ;; KEY ENTRY POINTS:
 ;;   C-c a   — org-agenda: your task dashboard (today, this week, all TODOs)
@@ -964,16 +1053,20 @@ A nil command means there's no equivalent for that Lisp."
 ;;   C-c L   — org-store-link: remember the current location (file, buffer
 ;;             position, or heading) so you can C-c C-l to insert a link to
 ;;             it later, e.g. from a TODO back to the code you were reading
+;;   C-c n   — org-roam prefix: linked notes and the daily journal
 ;;
 ;; INSIDE AN ORG BUFFER:
 ;;   TAB          — cycle visibility of the heading at point
 ;;   S-TAB        — cycle visibility of the whole buffer
 ;;   M-RET        — insert new heading/item at the same level
-;;   C-c C-t      — cycle TODO state (TODO -> DONE -> none)
+;;   C-c C-t      — cycle TODO state (TODO -> NEXT -> WAIT -> DONE / CANCELLED)
 ;;   C-c C-s      — schedule (adds a date the agenda uses)
 ;;   C-c C-d      — set deadline
+;;   C-c C-w      — refile the heading under another heading (any agenda file)
 ;;   C-c C-c      — execute code block at point (with confirmation, see below)
-;;   C-c C-x C-l  — remember: M-x org-latex-preview-buffer, previews LaTeX
+;;   C-c '        — edit the code block at point in its own major mode
+;;   C-c C-x C-l  — preview LaTeX fragments
+;;   <s TAB       — insert a #+begin_src block (also <q quote, <e example)
 ;;
 ;; SAFETY: `org-confirm-babel-evaluate' is left at its default (t), so Emacs
 ;; asks before running any code block. Org files can embed executable code —
@@ -985,36 +1078,78 @@ A nil command means there's no equivalent for that Lisp."
   ("C-c a" . org-agenda)
   ("C-c c" . org-capture)
   ("C-c L" . org-store-link)   ; C-c l is the Lisp prefix (Section 9b)
+  :hook
+  (org-mode . visual-line-mode)        ; Wrap long lines at word boundaries
   :custom
   (org-directory "~/org/")
   (org-agenda-files (list org-directory))
   (org-startup-indented t)             ; Visually indent headings
   (org-hide-leading-stars t)           ; Clean heading display
   (org-return-follows-link t)          ; Enter follows links
-  (org-src-fontify-natively t)         ; Syntax highlighting in code blocks
-  (org-src-tab-acts-natively t)        ; TAB works in code blocks
+  (org-ellipsis " ▾")                  ; What a folded heading ends with
+  (org-hide-emphasis-markers t)        ; *bold* shows as bold (org-appear below)
+  (org-pretty-entities t)              ; \alpha → α, a_1 → subscript
+  (org-log-done 'time)                 ; Stamp CLOSED: [date] when done
+  (org-log-into-drawer t)              ; ...and keep state logs in :LOGBOOK:
+  ;; TODO keywords. Letters are fast-select keys for C-c C-t; `!' records a
+  ;; timestamp on entering the state, `@' also asks for a note.
+  (org-todo-keywords
+   '((sequence "TODO(t)" "NEXT(n)" "WAIT(w@/!)" "|" "DONE(d!)" "CANCELLED(c@)")))
+  ;; Refile (C-c C-w) to any heading up to 3 levels deep in agenda files,
+  ;; picked with vertico in one step as file/heading/subheading.
+  (org-refile-targets '((org-agenda-files :maxlevel . 3)))
+  (org-refile-use-outline-path 'file)
+  (org-outline-path-complete-in-steps nil)
+  (org-refile-allow-creating-parent-nodes 'confirm)
   ;; Capture templates: `%?' is where point lands, `%U' inserts an inactive
   ;; timestamp, `%a' inserts a link back to where you invoked capture from.
+  ;; The journal moved to org-roam dailies: C-c n j (Section 14b).
   (org-capture-templates
    '(("t" "Todo" entry (file+headline "todo.org" "Tasks")
       "* TODO %?\n  %U\n  %a")
      ("n" "Note" entry (file+headline "notes.org" "Notes")
-      "* %?\n  %U\n  %a")
-     ("j" "Journal" entry (file+olp+datetree "journal.org")
-      "* %U %?")))
+      "* %?\n  %U\n  %a")))
+
+  ;; --- Literate programming (Babel) ---
+  ;; Code blocks are edited/indented exactly like source files, so tangled
+  ;; output matches what you see. C-c ' opens the block in a full buffer.
+  (org-src-fontify-natively t)         ; Syntax highlighting in code blocks
+  (org-src-tab-acts-natively t)        ; TAB works in code blocks
+  (org-src-preserve-indentation t)     ; Don't re-indent block contents
+  (org-edit-src-content-indentation 0)
+  (org-src-window-setup 'current-window)
+  ;; Clojure blocks evaluate through CIDER's running REPL (Section 9b);
+  ;; Common Lisp blocks go through SLIME by default.
+  (org-babel-clojure-backend 'cider)
+  (org-babel-python-command "python3")
   :config
   ;; Create the org directory on first run so capture doesn't choke on a
   ;; missing target directory.
   (unless (file-directory-p org-directory)
     (make-directory org-directory t))
+  ;; <s TAB style block templates. Built into org, just not loaded by default.
+  (require 'org-tempo)
+  (add-to-list 'org-structure-template-alist '("el" . "src emacs-lisp"))
+  (add-to-list 'org-structure-template-alist '("py" . "src python"))
+  (add-to-list 'org-structure-template-alist '("sh" . "src shell"))
+  (add-to-list 'org-structure-template-alist '("cl" . "src lisp"))
+  (add-to-list 'org-structure-template-alist '("clj" . "src clojure"))
   ;; Languages you can execute from a code block with `C-c C-c'. Add more
-  ;; (e.g. (js . t)) as you need them — the symbol matches the block's
-  ;; language tag, e.g. #+begin_src python.
+  ;; as you need them — the symbol matches the block's language tag, e.g.
+  ;; #+begin_src python. `C' covers C, C++ and D.
+  ;;
+  ;; TANGLING: `C-c C-v t' writes every block with a `:tangle FILE' header
+  ;; out to FILE — that's how you keep a script or config *inside* an org
+  ;; document and generate the real file from it. With org-auto-tangle
+  ;; (below), adding `#+auto_tangle: t' to a file does this on every save.
   (org-babel-do-load-languages
    'org-babel-load-languages
    '((emacs-lisp . t)
      (python     . t)
-     (shell      . t))))
+     (shell      . t)
+     (C          . t)
+     (lisp       . t)
+     (clojure    . t))))
 
 ;; --- Org Modern: cleaner visual rendering ---
 ;; Replaces the raw `**** ' stars, `[#A]' priority cookies, and `|---|' table
@@ -1022,6 +1157,96 @@ A nil command means there's no equivalent for that Lisp."
 ;; file is still plain text.
 (use-package org-modern
   :hook (org-mode . org-modern-mode))
+
+;; --- Org Appear: reveal hidden markup at point ---
+;; `org-hide-emphasis-markers' hides the * / = ~ around formatted text, which
+;; makes it hard to edit. org-appear shows them again while point is inside
+;; the formatted text (and shows full link targets the same way).
+(use-package org-appear
+  :hook (org-mode . org-appear-mode)
+  :custom
+  (org-appear-autolinks t))
+
+;; --- Org Auto Tangle: tangle on save ---
+;; Only acts on files containing `#+auto_tangle: t', and runs in the
+;; background so saving stays instant.
+(use-package org-auto-tangle
+  :hook (org-mode . org-auto-tangle-mode))
+
+
+;;; ============================================================================
+;;; SECTION 14b: Org-roam (Linked Notes & Daily Journal)
+;;; ============================================================================
+;; Org-roam turns a folder of org files into a personal wiki: each note is a
+;; "node" with an ID, you link nodes to each other, and every note can show
+;; its BACKLINKS (all the notes that link to it). Over time ideas connect
+;; without you having to file them into a hierarchy. A SQLite index (Emacs's
+;; built-in sqlite) tracks the links; the notes themselves are plain .org.
+;;
+;; THE DAILY LOOP:
+;;   C-c n j      — capture a timestamped line into today's daily note
+;;   C-c n d t    — open today's daily note   (d y yesterday, d d pick date,
+;;                  d n / d p next/previous existing day)
+;;   C-c n f      — find a note by title, or type a new title to create one
+;;   C-c n i      — insert a link to a note (creating it if it doesn't exist)
+;;   C-c n l      — toggle the backlinks side panel for the current note
+;;   C-c n s      — full-text search all notes (consult-ripgrep)
+;;   C-c n c      — capture a new note without leaving your current buffer
+;;   C-c n t      — add a tag to the current note (filetags)
+;;   C-c n a      — add an alias (alternate title) to the current note
+;;
+;; Inside a roam note, typing [[ then a few characters completes note titles
+;; (corfu popup) because `org-roam-completion-everywhere' is on.
+
+(use-package org-roam
+  :bind
+  ("C-c n f" . org-roam-node-find)
+  ("C-c n i" . org-roam-node-insert)
+  ("C-c n l" . org-roam-buffer-toggle)
+  ("C-c n c" . org-roam-capture)
+  ("C-c n j" . org-roam-dailies-capture-today)
+  ("C-c n s" . my/org-roam-search)
+  ("C-c n t" . org-roam-tag-add)
+  ("C-c n a" . org-roam-alias-add)
+  :bind-keymap
+  ("C-c n d" . org-roam-dailies-map)
+  :custom
+  (org-roam-directory (file-truename "~/org/roam/"))
+  (org-roam-dailies-directory "daily/")
+  (org-roam-completion-everywhere t)
+  ;; Show tags next to titles in the C-c n f picker.
+  (org-roam-node-display-template
+   (concat "${title:*} " (propertize "${tags:20}" 'face 'org-tag)))
+  ;; New notes: timestamped filename (stable even if you retitle the note).
+  (org-roam-capture-templates
+   '(("d" "default" plain "%?"
+      :target (file+head "%<%Y%m%d%H%M%S>-${slug}.org"
+                         "#+title: ${title}\n#+filetags:\n\n")
+      :unnarrowed t)))
+  ;; Daily notes: one file per day, each capture a timestamped heading.
+  (org-roam-dailies-capture-templates
+   '(("d" "default" entry "* %<%H:%M> %?"
+      :target (file+head "%<%Y-%m-%d>.org"
+                         "#+title: %<%Y-%m-%d %A>\n\n"))))
+  :config
+  (require 'org-roam-dailies)          ; defines org-roam-dailies-directory
+  (make-directory (expand-file-name org-roam-dailies-directory
+                                    org-roam-directory)
+                  t)
+  ;; Keep the index in sync as you edit files (also builds it on first run).
+  (org-roam-db-autosync-mode 1)
+  ;; Open the backlinks buffer as a right-hand side panel.
+  (add-to-list 'display-buffer-alist
+               '("\\*org-roam\\*"
+                 (display-buffer-in-side-window)
+                 (side . right)
+                 (slot . 0)
+                 (window-width . 0.33)
+                 (window-parameters (no-delete-other-windows . t))))
+  (with-eval-after-load 'which-key
+    (which-key-add-key-based-replacements
+      "C-c n"   "notes (roam)"
+      "C-c n d" "dailies")))
 
 
 ;;; ============================================================================
@@ -1132,18 +1357,33 @@ A nil command means there's no equivalent for that Lisp."
 ;;    C-x p f      — find file in project (built-in)
 ;;    M-n / M-p    — next/prev error
 ;;    C-x g        — magit status
-;;    M-0          — toggle treemacs file tree
+;;    C-c e        — toggle treemacs file tree   M-0 — jump into it
 ;;    C-c t        — open terminal (eat)
 ;;    C-.          — embark act (contextual actions)
+;;    C-c T        — switch theme with live preview (Prot's themes + Noctalia)
+;;    C-c F        — toggle format-on-save (apheleia) in this buffer
+;;    C-c y        — pick a snippet (consult-yasnippet)
+;;    C-c & C-n    — new snippet       C-c & C-v — edit a snippet
 ;;
 ;;  ORG MODE (files live in ~/org/):
 ;;    C-c a        — org-agenda (task dashboard)
-;;    C-c c        — org-capture (t=todo, n=note, j=journal)
+;;    C-c c        — org-capture (t=todo, n=note)
 ;;    C-c L        — org-store-link (for linking back to this spot later)
 ;;    TAB / S-TAB  — cycle visibility (heading / whole buffer)
-;;    C-c C-t      — cycle TODO state
+;;    C-c C-t      — cycle TODO state (TODO NEXT WAIT DONE CANCELLED)
 ;;    C-c C-s      — schedule      C-c C-d — set deadline
+;;    C-c C-w      — refile heading under another heading
 ;;    C-c C-c      — execute code block at point (asks to confirm first)
+;;    C-c '        — edit code block in its own buffer
+;;    C-c C-v t    — tangle blocks out to files (#+auto_tangle: t = on save)
+;;    <s TAB       — src block (<el <py <sh <cl <clj for a language)
+;;
+;;  ORG-ROAM — linked notes & journal (SPC n = C-c n, files in ~/org/roam/):
+;;    C-c n f      — find or create a note    C-c n i — insert link to note
+;;    C-c n l      — backlinks side panel     C-c n s — full-text search
+;;    C-c n c      — capture a new note       C-c n t / a — add tag / alias
+;;    C-c n j      — journal: add entry to today's daily note
+;;    C-c n d t/y/d — open today / yesterday / pick a date
 ;;
 ;;  LISP DEVELOPMENT:
 ;;    SPC l (= C-c l) — same keys in Clojure, Common Lisp and Emacs Lisp:
@@ -1177,3 +1417,23 @@ A nil command means there's no equivalent for that Lisp."
 ;;      M-r        — raise sexp (replace parent with this)
 
 ;;; init.el ends here
+(custom-set-variables
+ ;; custom-set-variables was added by Custom.
+ ;; If you edit it by hand, you could mess it up, so be careful.
+ ;; Your init file should contain only one such instance.
+ ;; If there is more than one, they won't work right.
+ '(package-selected-packages
+   '(apheleia cape cider consult-yasnippet corfu dashboard diff-hl
+              doom-modeline doric-themes eat ef-themes embark-consult
+              expand-region helpful indent-bars marginalia meow
+              modus-themes move-text orderless org-appear
+              org-auto-tangle org-modern org-roam paredit pulsar
+              rainbow-delimiters slime standard-themes treemacs-magit
+              treemacs-nerd-icons vertico xterm-color yasnippet-capf
+              yasnippet-snippets)))
+(custom-set-faces
+ ;; custom-set-faces was added by Custom.
+ ;; If you edit it by hand, you could mess it up, so be careful.
+ ;; Your init file should contain only one such instance.
+ ;; If there is more than one, they won't work right.
+ )

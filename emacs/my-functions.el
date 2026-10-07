@@ -75,5 +75,11 @@
   (interactive)
   (find-file user-init-file))
 
+(defun my/org-roam-search ()
+  "Full-text search every org-roam note with ripgrep."
+  (interactive)
+  (require 'org-roam)
+  (consult-ripgrep org-roam-directory))
+
 (provide 'my-functions)
 ;;; my-functions.el ends here
