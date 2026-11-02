@@ -1,3 +1,5 @@
-Links the same ~/.zshrc as the `zsh` module: enable one or the other.
-.zshrc is mawww's and sources ~/.zshrc_local last, which expects powerlevel10k in
-~/.local/share/powerlevel10k and fzf-tab; neither is installed by this module.
+.zshrc is mawww's, extended with options, keybindings and aliases; it sources ~/.zshrc_local last.
+.zshrc_local sets up history, completion, fzf/fzf-tab, autosuggestions, syntax highlighting,
+zoxide, starship, and optional atuin/direnv (guarded by `command -v`).
+fzf-tab, zsh-autosuggestions and zsh-syntax-highlighting are expected in ~/.local/share;
+this module does not install them. atuin and direnv are optional.

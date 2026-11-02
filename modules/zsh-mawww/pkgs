@@ -1,2 +1,9 @@
 zsh
 fzf
+starship
+zoxide
+lsd
+bat
+fd
+atuin
+direnv

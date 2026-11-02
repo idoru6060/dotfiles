@@ -1,35 +1,5 @@
-# History
-HISTFILE=~/.histfile
-HISTSIZE=1000
-SAVEHIST=1000
-
-setopt hist_ignore_all_dups
-
-# Vi keybindings
-bindkey -v
-bindkey -M viins '^r' history-incremental-search-backward
-bindkey -M vicmd '^r' history-incremental-search-backward
-
-# Completion
-zstyle :compinstall filename "${HOME}/.zshrc"
-
-autoload -Uz compinit
-compinit
-
-zstyle ':completion:*' menu select=2
-eval "$(dircolors -b)"
-zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
-
-setopt extendedglob
-unsetopt no_match
-
-# Prompt
-autoload -U promptinit
-promptinit
-setopt prompt_subst
-
-export PS1="%F{green}%n@%m%F{cyan}(%l) %F{blue}%~ %F{grey}
->>> "
+# ~/.zshrc — base shell setup. Plugins, completion and tool integrations
+# live in ~/.zshrc_local, which is sourced at the end.
 
 # Paths
 export PATH="${HOME}/.local/bin:${HOME}/local/bin:${PATH}"
@@ -37,12 +7,56 @@ export MANPATH="${HOME}/local/share/man:${MANPATH}"
 export LD_LIBRARY_PATH="${HOME}/local/lib:${LD_LIBRARY_PATH}"
 export PYTHONPATH="${HOME}/local/lib/python:${PYTHONPATH}"
 
-# Kakoune!
-export EDITOR=kak
+# Editor / pager
+export EDITOR="emacsclient -nw"
+export VISUAL="$EDITOR"
+export PAGER=less
+export LESS='-R -F -X -i -M'
+command -v bat >/dev/null && export MANPAGER="sh -c 'col -bx | bat -l man -p'"
+
+# Shell options
+setopt EXTENDED_GLOB
+unsetopt NO_MATCH          # unmatched globs pass through (like bash)
+setopt AUTO_CD             # `foo/` cds into foo
+setopt AUTO_PUSHD PUSHD_IGNORE_DUPS PUSHD_SILENT   # `cd -N` / `dirs -v` stack
+setopt INTERACTIVE_COMMENTS
+setopt NO_BEEP
+setopt LONG_LIST_JOBS NO_HUP NO_CHECK_JOBS
+setopt PROMPT_SUBST
+
+# Keybindings (emacs style)
+bindkey -e
+autoload -Uz edit-command-line
+zle -N edit-command-line
+bindkey '^x^e' edit-command-line                  # edit the line in $EDITOR
+bindkey '^[[1;5C' forward-word                    # ctrl-right
+bindkey '^[[1;5D' backward-word                   # ctrl-left
+bindkey '^[[H'  beginning-of-line                 # home
+bindkey '^[[F'  end-of-line                       # end
+bindkey '^[[3~' delete-char                       # delete
+bindkey '^[[3;5~' kill-word                       # ctrl-delete
+bindkey '^[[Z'  reverse-menu-complete             # shift-tab
+# Make ctrl-w stop at path separators instead of eating the whole path
+WORDCHARS=${WORDCHARS//[\/.-]/}
+
+# LS_COLORS (used by completion colors, lsd, eza)
+command -v dircolors >/dev/null && eval "$(dircolors -b)"
 
 # Aliases
-alias ls="ls --color=auto"
+if command -v lsd >/dev/null; then
+  alias ls='lsd'
+  alias ll='lsd -l'
+  alias la='lsd -lA'
+  alias lt='lsd --tree --depth 2'
+fi
+command -v bat >/dev/null && alias cat='bat --paging=never'
+alias grep='grep --color=auto'
+alias ..='cd ..'
+alias ...='cd ../..'
+alias mkdir='mkdir -p'
+alias kk='kitten quick-access-terminal'
 
+# Suffix aliases
 alias -s -- pdf=zathura
 alias -s -- git='git clone'
 
